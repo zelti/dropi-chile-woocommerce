@@ -33,5 +33,10 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-dropi-map.php';
 
 		Communes::init();
+
+		if ( is_admin() ) {
+			require_once DROPI_CHILE_DIR . 'includes/class-communes-screen.php';
+			Communes_Screen::init();
+		}
 	}
 }

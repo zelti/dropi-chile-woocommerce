@@ -1,0 +1,41 @@
+/* WooCommerce > Dropi Chile > Comunas. */
+.dropi-chile-communes__filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 16px 0;
+}
+
+.dropi-chile-communes__table th[scope="row"] {
+	font-weight: 600;
+}
+
+.dropi-chile-communes__cut {
+	display: block;
+	font-weight: 400;
+	color: #646970;
+	font-family: Consolas, Monaco, monospace;
+}
+
+.dropi-chile-communes__table tr.is-modified > * {
+	background-color: #fcf9e8;
+}
+
+.dropi-chile-communes__badge {
+	display: inline-block;
+	padding: 0 8px;
+	border-radius: 999px;
+	background-color: #dba617;
+	color: #1d2327;
+}
+
+.dropi-chile-communes__meta,
+.dropi-chile-communes__plain {
+	color: #646970;
+}
+
+.dropi-chile-communes__warning {
+	margin: 4px 0;
+	color: #b32d2e;
+}

@@ -14,10 +14,18 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * WooCommerce region (CL-RM) → Dropi region (RM); CUT code (13123) → Dropi commune name
- * (PROVIDENCIA). The plugin's values are in data/dropi-map.php; stores can change them with
- * the filters `dropi_chile_region_map` and `dropi_chile_commune_map`.
+ * (PROVIDENCIA). The plugin's values are in data/dropi-map.php. Stores change commune names
+ * in the «Comunas» screen (kept apart, in the option `dropi_chile_communes`) or with the
+ * filter `dropi_chile_commune_map`; region codes with `dropi_chile_region_map`.
  */
 final class Dropi_Map {
+
+	/**
+	 * Option with the store's changes, only for the rows it changed:
+	 * CUT code => array{dropi: string, base: string, user: int, date: string}, where base is
+	 * the plugin's name when the change was made (to notice later updates of the plugin).
+	 */
+	const OPTION = 'dropi_chile_communes';
 
 	/**
 	 * Contents of data/dropi-map.php, loaded once per request.
@@ -122,17 +130,35 @@ final class Dropi_Map {
 	}
 
 	/**
-	 * Name in Dropi of every commune, CUT code => name, as the store uses it.
+	 * The store's changes (see OPTION), keyed by CUT code.
+	 *
+	 * @return array<string, array{dropi?: string, base?: string, user?: int, date?: string}>
+	 */
+	public static function stored(): array {
+		$stored = get_option( self::OPTION, array() );
+		return is_array( $stored ) ? $stored : array();
+	}
+
+	/**
+	 * Name in Dropi of every commune, CUT code => name, as the store uses it: the plugin's
+	 * names with the store's changes from the «Comunas» screen.
 	 *
 	 * @return array<string, string>
 	 */
 	public static function communes(): array {
+		$communes = self::defaults();
+		foreach ( self::stored() as $cut => $change ) {
+			if ( isset( $communes[ (string) $cut ], $change['dropi'] ) ) {
+				$communes[ (string) $cut ] = (string) $change['dropi'];
+			}
+		}
+
 		/**
 		 * Filters the commune names sent to Dropi.
 		 *
 		 * @param array<string, string> $communes CUT code => name in Dropi ('' = cannot be sent).
 		 */
-		return (array) apply_filters( 'dropi_chile_commune_map', self::defaults() );
+		return (array) apply_filters( 'dropi_chile_commune_map', $communes );
 	}
 
 	/**
