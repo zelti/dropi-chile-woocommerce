@@ -19,7 +19,11 @@ Los errores listados salen de probar el plugin oficial de Dropi (`wc-dropi-integ
 dropi-chile-woocommerce.php      Cabecera, constantes, carga
 includes/
   class-plugin.php               Arranque y registro de módulos
-  class-settings.php             Página WooCommerce > Dropi Chile, token cifrado
+  class-admin.php                Página WooCommerce > Dropi Chile, pestañas y avisos
+  class-settings.php             Ajustes y token cifrado
+  class-settings-screen.php      Pestaña Ajustes
+  class-pricing.php              Precio mínimo, precio inicial y margen
+  class-catalog-screen.php       Pestaña Catálogo
   class-api.php                  Cliente HTTP (SSL verificado, reintentos, errores tipados)
   class-logger.php               Log en WooCommerce > Estado > Registros, sin token
   class-communes.php             Campo «Comuna» en el checkout (fase 1)
@@ -106,6 +110,10 @@ Una tabla con las 346 comunas, con buscador y filtro por región. En la fase 1 t
 | No importa el peso | Importa el peso. Sin peso no se puede publicar, porque las transportadoras limitan a 3 kg. |
 | Categoría de Dropi o ninguna | Categoría de la tienda elegida al importar. |
 | Importar dos veces el mismo producto | Detecta el id de Dropi y ofrece actualizar en vez de duplicar. |
+
+**Margen.** Es la ganancia sobre el precio de venta: (precio − costo − despacho estimado) / precio, sin considerar el IVA. Con 30 % y un costo de $5.000, el precio mínimo es $16.069 y el inicial $16.990.
+
+**Campos de Dropi por confirmar.** Los nombres de campo de los productos (`sale_price` como costo, `suggested_price`, `photos`/`gallery` con `urlS3`, `variations` con `attribute_values`, `warehouse_product`, `user`, `weight`) siguen al plugin oficial y solo se leen en `Importer::normalize()`. Falta confirmarlos con un producto real y saber en qué unidad viene el peso (se asume kg).
 
 **Revisión antes de publicar (`class-publish-guard.php`).** Si un producto de Dropi pasa a «Publicado» sin cumplir lo siguiente, vuelve a borrador y se muestra el motivo:
 - precio de venta ≥ costo + despacho estimado + margen mínimo;
