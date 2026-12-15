@@ -4,10 +4,11 @@
  * Plugin URI:           https://github.com/zelti/dropi-chile-woocommerce
  * Description:          Integración no oficial con Dropi Chile: importa productos con sus fotos, mantiene el stock y envía los pedidos con cobertura por comuna.
  * Version:              0.1.0-dev
- * Requires at least:    6.5
+ * Requires at least:    6.7
  * Requires PHP:         8.1
  * Requires Plugins:     woocommerce
- * WC requires at least: 8.5
+ * WC requires at least: 9.9
+ * WC tested up to:      11.3
  * Author:               Casa Copihue
  * Author URI:           https://casacopihue.cl
  * License:              GPL-2.0-or-later

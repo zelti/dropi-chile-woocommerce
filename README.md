@@ -29,7 +29,7 @@ El token se crea en Dropi, en **Mis integraciones**, al registrar la tienda con 
 
 ## Requisitos
 
-- WordPress 6.5 o superior, WooCommerce 8.5 o superior, PHP 8.1 o superior.
+- WordPress 6.7 o superior, WooCommerce 9.9 o superior (probado hasta 11.3), PHP 8.1 o superior. El campo «Comuna» del checkout por bloques necesita WooCommerce 9.9.
 - Compatible con las tablas de pedidos de WooCommerce (HPOS) y con el carrito y checkout por bloques.
 
 ## Diferencias con el plugin oficial
