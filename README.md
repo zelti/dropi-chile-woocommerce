@@ -2,7 +2,7 @@
 
 Integración **no oficial** de WooCommerce con [Dropi Chile](https://app.dropi.cl). No está hecha ni respaldada por Dropi.
 
-> **Estado: en desarrollo.** Todavía no se puede usar en una tienda real. Ya están el campo «Comuna», el traductor a Dropi, la pantalla de comunas, los ajustes con el token cifrado, el catálogo, la importación como borrador y la revisión antes de publicar (fase 1). Falta probar la importación contra la API con un token real.
+> **Estado: en desarrollo.** Todavía no se puede usar en una tienda real. Ya están el campo «Comuna», el traductor a Dropi, la pantalla de comunas, los ajustes con el token cifrado, el catálogo, la importación como borrador y la revisión antes de publicar (fase 1). Probado contra la API de Dropi Chile con un token real.
 
 ## Qué hará
 

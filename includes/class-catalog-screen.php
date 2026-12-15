@@ -200,7 +200,7 @@ final class Catalog_Screen {
 		<?php endif; ?>
 
 		<table class="form-table dropi-chile-facts" role="presentation">
-			<tr><th scope="row"><?php esc_html_e( 'Proveedor', 'dropi-chile-woocommerce' ); ?></th><td><?php echo esc_html( '' !== $item['supplier_name'] ? $item['supplier_name'] : '—' ); ?></td></tr>
+			<tr><th scope="row"><?php esc_html_e( 'Proveedor', 'dropi-chile-woocommerce' ); ?></th><td><?php echo esc_html( '' !== $item['supplier_name'] ? $item['supplier_name'] : ( $item['supplier_id'] ? sprintf( /* translators: %d: supplier id. */ __( 'id %d', 'dropi-chile-woocommerce' ), $item['supplier_id'] ) : '—' ) ); ?></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'SKU', 'dropi-chile-woocommerce' ); ?></th><td><?php echo esc_html( '' !== $item['sku'] ? $item['sku'] : '—' ); ?></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Costo en Dropi', 'dropi-chile-woocommerce' ); ?></th><td><?php echo wp_kses_post( wc_price( $cost ) ); ?><?php echo 'variable' === $item['type'] ? ' ' . esc_html__( '(la variación más cara)', 'dropi-chile-woocommerce' ) : ''; ?></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Precio sugerido por Dropi', 'dropi-chile-woocommerce' ); ?></th><td><?php echo wp_kses_post( wc_price( $item['suggested'] ) ); ?> <span class="dropi-chile-muted"><?php esc_html_e( 'Solo como referencia.', 'dropi-chile-woocommerce' ); ?></span></td></tr>

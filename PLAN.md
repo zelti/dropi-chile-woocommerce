@@ -107,13 +107,15 @@ Una tabla con las 346 comunas, con buscador y filtro por región. En la fase 1 t
 | Toma el precio sugerido aunque sea absurdo (un producto llegó a $1) | El precio inicial es costo + despacho estimado + margen mínimo, redondeado a $990. El sugerido de Dropi solo se muestra como referencia. |
 | Fotos vacías (CloudFront responde 403 sin User-Agent) | Descarga con User-Agent y verifica que cada imagen sea válida. Si una falla, el producto queda marcado «sin foto» y no se puede publicar. |
 | Descripción sin tildes ni ñ | Usa la descripción original, saneada con `wp_kses_post`. |
-| No importa el peso | Importa el peso. Sin peso no se puede publicar, porque las transportadoras limitan a 3 kg. |
+| No importa el peso | La API no lo entrega: la tienda lo completa y sin peso no se puede publicar, porque las transportadoras limitan a 3 kg. |
 | Categoría de Dropi o ninguna | Categoría de la tienda elegida al importar. |
 | Importar dos veces el mismo producto | Detecta el id de Dropi y ofrece actualizar en vez de duplicar. |
 
 **Margen.** Es la ganancia sobre el precio de venta: (precio − costo − despacho estimado) / precio, sin considerar el IVA. Con 30 % y un costo de $5.000, el precio mínimo es $16.069 y el inicial $16.990.
 
-**Campos de Dropi por confirmar.** Los nombres de campo de los productos (`sale_price` como costo, `suggested_price`, `photos`/`gallery` con `urlS3`, `variations` con `attribute_values`, `warehouse_product`, `user`, `weight`) siguen al plugin oficial y solo se leen en `Importer::normalize()`. Falta confirmarlos con un producto real y saber en qué unidad viene el peso (se asume kg).
+**Campos de Dropi (revisados contra la API el 2026-12-15).** `sale_price` es el costo (en productos con variaciones va en cada variación), `suggested_price` es el sugerido (llega $1 o vacío), `photos` (ficha) o `gallery` (listado) con `urlS3` y `main`, `variations` con `attribute_values[].attribute.description` y `warehouse_product_variation`, `warehouse_product` con el stock por bodega. La ficha `products/v2` trae solo el id del proveedor; el nombre viene en el listado. Solo se leen en `Importer::normalize()`.
+
+**Peso.** La API de integraciones no entrega el peso (ni en el listado ni en `products/v2`; `products/{id}` responde «No tiene permisos para ver este producto»). Se importa sin peso, queda anotado en el producto y la revisión no deja publicarlo hasta que la tienda lo complete. Pregunta 8 para Dropi.
 
 **Revisión antes de publicar (`class-publish-guard.php`).** Si un producto de Dropi pasa a «Publicado» sin cumplir lo siguiente, vuelve a borrador y se muestra el motivo:
 - precio de venta ≥ costo + despacho estimado + margen mínimo;
@@ -184,6 +186,7 @@ Depende de que Dropi entregue los endpoints. Incluiría el número de guía y la
 5. ¿Cuáles son los códigos de región que acepta la API, además de `RM`? ¿Olivar (OLIVAR - ALTO y OLIVAR - BAJO en la planilla) tiene cobertura?
 6. ¿Si se cancela un pedido, se devuelve el saldo descontado de la wallet?
 7. ¿Hay webhooks para los cambios de estado o de stock?
+8. ¿Cómo se obtiene el peso (y las medidas) de un producto por la API de integraciones?
 
 ## Casa Copihue
 

@@ -24,8 +24,8 @@ defined( 'ABSPATH' ) || exit;
  * supplier, missing photos and variations) is refreshed and the store's own (name,
  * description, price, category, status) is kept.
  *
- * Field names of Dropi's products are read only in normalize(): they follow the official
- * Dropi plugin and are to be confirmed against a real product.
+ * Field names of Dropi's products are read only in normalize(); checked against the API on
+ * 2026-12-15. Dropi's integration API does not send the weight: the store enters it.
  */
 final class Importer {
 
@@ -54,7 +54,7 @@ final class Importer {
 	 * A Dropi product (from products/index or products/v2) in the plugin's own shape.
 	 *
 	 * @param array<string, mixed> $raw Product as Dropi sends it.
-	 * @return array{id: int, name: string, description: string, sku: string, type: string, cost: int, suggested: int, stock: int, weight: float|null, supplier_id: int, supplier_name: string, warehouse_id: int, photos: array<int, array{id: string, url: string}>, categories: string[], variations: array<int, array{id: int, sku: string, cost: int, suggested: int, stock: int, attributes: array<string, string>}>}
+	 * @return array{id: int, name: string, description: string, sku: string, type: string, cost: int, suggested: int, stock: int, weight: float|null, supplier_id: int, supplier_name: string, warehouse_id: int, photos: array<int, array{id: string, url: string, main: bool, variation: int}>, categories: string[], variations: array<int, array{id: int, sku: string, cost: int, suggested: int, stock: int, attributes: array<string, string>}>}
 	 */
 	public static function normalize( array $raw ): array {
 		$warehouses = is_array( $raw['warehouse_product'] ?? null ) ? $raw['warehouse_product'] : array();
@@ -67,7 +67,7 @@ final class Importer {
 			}
 			$attributes = array();
 			foreach ( (array) ( $variation['attribute_values'] ?? array() ) as $attribute ) {
-				$name = sanitize_text_field( (string) ( $attribute['attribute_name'] ?? $attribute['name'] ?? '' ) );
+				$name = sanitize_text_field( (string) ( $attribute['attribute']['description'] ?? $attribute['attribute_name'] ?? $attribute['name'] ?? '' ) );
 				if ( '' !== $name ) {
 					$attributes[ $name ] = sanitize_text_field( (string) ( $attribute['value'] ?? '' ) );
 				}
@@ -87,13 +87,21 @@ final class Importer {
 			$url = self::photo_url( is_array( $photo ) ? $photo : array() );
 			if ( '' !== $url ) {
 				$photos[] = array(
-					'id'  => (string) ( $photo['id'] ?? md5( $url ) ),
-					'url' => $url,
+					'id'        => (string) ( $photo['id'] ?? md5( $url ) ),
+					'url'       => $url,
+					'main'      => ! empty( $photo['main'] ),
+					'variation' => (int) ( $photo['variation_id'] ?? 0 ),
 				);
 			}
 		}
+		// The main photo first: it becomes the product image.
+		usort( $photos, static fn( $a, $b ) => (int) $b['main'] <=> (int) $a['main'] );
 
 		$weight = $raw['weight'] ?? null;
+		$cost   = (int) round( (float) ( $raw['sale_price'] ?? 0 ) );
+		if ( $variations && $cost <= 0 ) {
+			$cost = max( array_column( $variations, 'cost' ) ); // Variable products carry the cost in each variation.
+		}
 
 		return array(
 			'id'            => (int) ( $raw['id'] ?? 0 ),
@@ -101,12 +109,12 @@ final class Importer {
 			'description'   => wp_kses_post( (string) ( $raw['description'] ?? '' ) ),
 			'sku'           => sanitize_text_field( (string) ( $raw['sku'] ?? '' ) ),
 			'type'          => ( 'VARIABLE' === strtoupper( (string) ( $raw['type'] ?? '' ) ) && $variations ) ? 'variable' : 'simple',
-			'cost'          => (int) round( (float) ( $raw['sale_price'] ?? 0 ) ),
+			'cost'          => $cost,
 			'suggested'     => (int) round( (float) ( $raw['suggested_price'] ?? 0 ) ),
 			'stock'         => self::stock( $raw, 'warehouse_product' ),
 			'weight'        => is_numeric( $weight ) && (float) $weight > 0 ? (float) $weight : null,
 			'supplier_id'   => (int) ( $user['id'] ?? $raw['user_id'] ?? 0 ),
-			'supplier_name' => sanitize_text_field( (string) ( $user['name'] ?? $user['store_name'] ?? '' ) ),
+			'supplier_name' => sanitize_text_field( (string) ( $user['store_name'] ?? $user['name'] ?? '' ) ),
 			'warehouse_id'  => (int) ( $warehouses[0]['warehouse_id'] ?? $warehouses[0]['warehouse']['id'] ?? $raw['warehouse_id'] ?? 0 ),
 			'photos'        => $photos,
 			'categories'    => array_values( array_filter( array_map( static fn( $c ) => sanitize_text_field( (string) ( is_array( $c ) ? ( $c['name'] ?? '' ) : $c ) ), (array) ( $raw['categories'] ?? array() ) ) ) ),
@@ -292,7 +300,9 @@ final class Importer {
 
 		$product->update_meta_data( self::META_ID, (string) $data['id'] );
 		$product->update_meta_data( self::META_SUPPLIER_ID, (string) $data['supplier_id'] );
-		$product->update_meta_data( self::META_SUPPLIER_NAME, $data['supplier_name'] );
+		if ( '' !== $data['supplier_name'] ) { // products/v2 only sends the supplier's id.
+			$product->update_meta_data( self::META_SUPPLIER_NAME, $data['supplier_name'] );
+		}
 		$product->update_meta_data( self::META_WAREHOUSE_ID, (string) $data['warehouse_id'] );
 		$product->update_meta_data( self::META_COST, (string) $data['cost'] );
 		$product->update_meta_data( self::META_SUGGESTED, (string) $data['suggested'] );
@@ -311,6 +321,9 @@ final class Importer {
 		}
 
 		$photos = self::save_photos( $product_id, $data['photos'] );
+		if ( 'variable' === $data['type'] ) {
+			self::set_variation_photos( $product_id, $data['photos'], $photos['by_url'] );
+		}
 		if ( $photos['failed'] ) {
 			/* translators: 1: photos that failed, 2: photos in Dropi. */
 			$notes[] = sprintf( __( 'No se pudieron descargar %1$d de %2$d fotos.', 'dropi-chile-woocommerce' ), $photos['failed'], count( $data['photos'] ) );
@@ -431,9 +444,9 @@ final class Importer {
 	/**
 	 * Downloads the photos the product does not have yet and sets the image and gallery.
 	 *
-	 * @param int                                        $product_id Product id.
-	 * @param array<int, array{id: string, url: string}> $photos  Normalized photos.
-	 * @return array{saved: int, failed: int}
+	 * @param int                              $product_id Product id.
+	 * @param array<int, array<string, mixed>> $photos     Normalized photos.
+	 * @return array{saved: int, failed: int, by_url: array<string, int>}
 	 */
 	private static function save_photos( int $product_id, array $photos ): array {
 		$product = wc_get_product( $product_id );
@@ -441,6 +454,7 @@ final class Importer {
 			return array(
 				'saved'  => 0,
 				'failed' => count( $photos ),
+				'by_url' => array(),
 			);
 		}
 
@@ -476,7 +490,40 @@ final class Importer {
 		return array(
 			'saved'  => count( $ids ),
 			'failed' => $failed,
+			'by_url' => $known,
 		);
+	}
+
+	/**
+	 * Gives each variation the photo Dropi marks as its own, unless it already has one.
+	 *
+	 * @param int                              $product_id Parent product.
+	 * @param array<int, array<string, mixed>> $photos     Normalized photos.
+	 * @param array<string, int>               $by_url     Attachment id of each downloaded photo URL.
+	 */
+	private static function set_variation_photos( int $product_id, array $photos, array $by_url ): void {
+		$images = array();
+		foreach ( $photos as $photo ) {
+			if ( $photo['variation'] && isset( $by_url[ $photo['url'] ] ) && ! isset( $images[ $photo['variation'] ] ) ) {
+				$images[ $photo['variation'] ] = $by_url[ $photo['url'] ];
+			}
+		}
+		if ( ! $images ) {
+			return;
+		}
+		foreach ( wc_get_products(
+			array(
+				'parent' => $product_id,
+				'type'   => 'variation',
+				'limit'  => -1,
+			)
+		) as $variation ) {
+			$dropi_id = (int) $variation->get_meta( self::META_VARIATION_ID );
+			if ( isset( $images[ $dropi_id ] ) && ! $variation->get_image_id() ) {
+				$variation->set_image_id( $images[ $dropi_id ] );
+				$variation->save();
+			}
+		}
 	}
 
 	/**
