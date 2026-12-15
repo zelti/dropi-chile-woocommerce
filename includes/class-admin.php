@@ -10,7 +10,7 @@ namespace DropiChile;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * One admin page with tabs: Ajustes and Comunas. Each tab is a class with
+ * One admin page with three tabs: Ajustes, Catálogo and Comunas. Each tab is a class with
  * handle_post() (forms post back to the page; handled on load, then redirected) and render().
  * Messages survive the redirect in a per-user transient.
  */
@@ -34,6 +34,7 @@ final class Admin {
 	public static function tabs(): array {
 		return array(
 			'settings' => array( __( 'Ajustes', 'dropi-chile-woocommerce' ), Settings_Screen::class ),
+			'catalog'  => array( __( 'Catálogo', 'dropi-chile-woocommerce' ), Catalog_Screen::class ),
 			'communes' => array( __( 'Comunas', 'dropi-chile-woocommerce' ), Communes_Screen::class ),
 		);
 	}

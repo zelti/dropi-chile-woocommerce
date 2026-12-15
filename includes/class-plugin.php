@@ -34,12 +34,15 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-api.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-communes.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-dropi-map.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-pricing.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-importer.php';
 
 		Communes::init();
 
 		if ( is_admin() ) {
 			require_once DROPI_CHILE_DIR . 'includes/class-admin.php';
 			require_once DROPI_CHILE_DIR . 'includes/class-settings-screen.php';
+			require_once DROPI_CHILE_DIR . 'includes/class-catalog-screen.php';
 			require_once DROPI_CHILE_DIR . 'includes/class-communes-screen.php';
 			Admin::init();
 		}
