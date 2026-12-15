@@ -178,7 +178,8 @@ final class Communes {
 	}
 
 	/**
-	 * CUT code of a commune given by name, or '' when it is not recognised.
+	 * CUT code of a commune given by name, or '' when it is not recognised. Both the official
+	 * name and the name in Dropi are accepted («La Calera» and «CALERA»).
 	 *
 	 * @param string $name  Commune name, in any case, with or without accents.
 	 * @param string $state WooCommerce state code. When empty or unknown every region is
@@ -191,11 +192,13 @@ final class Communes {
 		}
 
 		$regions = isset( self::regions()[ $state ] ) ? array( self::regions()[ $state ] ) : self::regions();
+		$dropi   = Dropi_Map::communes();
 		$found   = array();
 		foreach ( $regions as $region ) {
 			foreach ( $region['communes'] as $cut => $commune ) {
-				if ( self::normalize( $commune ) === $key ) {
-					$found[] = (string) $cut;
+				$cut = (string) $cut;
+				if ( self::normalize( $commune ) === $key || self::normalize( $dropi[ $cut ] ?? '' ) === $key ) {
+					$found[] = $cut;
 				}
 			}
 		}

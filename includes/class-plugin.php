@@ -30,6 +30,7 @@ final class Plugin {
 		}
 
 		require_once DROPI_CHILE_DIR . 'includes/class-communes.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-dropi-map.php';
 
 		Communes::init();
 	}
