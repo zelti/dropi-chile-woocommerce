@@ -412,7 +412,7 @@ final class Communes {
 	/**
 	 * The additional checkout fields service.
 	 */
-	private static function checkout_fields(): CheckoutFields {
+	public static function checkout_fields(): CheckoutFields {
 		return Package::container()->get( CheckoutFields::class );
 	}
 

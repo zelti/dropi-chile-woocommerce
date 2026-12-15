@@ -10,9 +10,10 @@ namespace DropiChile;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Table of the 346 communes with their name in Dropi, which the store can change. Changes are
- * kept apart from the plugin's data, in the option `dropi_chile_communes`, and only for the
- * rows changed, so an update of the plugin does not overwrite them. Changed rows are marked
+ * Table of the 346 communes with their name in Dropi, which the store can change, Dropi's
+ * coverage, and the store's «Despacho» and «Pago al recibir» per commune. Changes are kept
+ * apart from the plugin's data, in the option `dropi_chile_communes`, and only for the rows
+ * changed, so an update of the plugin does not overwrite them. Changed names are marked
  * «Modificada» and can be restored. When the plugin's own value changed after the store's
  * change, the row shows a warning.
  */
@@ -74,6 +75,9 @@ final class Communes_Screen {
 		check_admin_referer( self::NONCE, isset( $_POST['dropi_chile_restore'] ) ? self::RESTORE_NONCE : '_wpnonce' );
 
 		$names    = isset( $_POST['dropi_chile_names'] ) ? (array) wp_unslash( $_POST['dropi_chile_names'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each name is sanitized below.
+		$shown    = isset( $_POST['dropi_chile_rows'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['dropi_chile_rows'] ) ) : array();
+		$shipping = isset( $_POST['dropi_chile_shipping'] ) ? array_map( 'sanitize_text_field', array_keys( (array) wp_unslash( $_POST['dropi_chile_shipping'] ) ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only the keys are used, sanitized.
+		$cod      = isset( $_POST['dropi_chile_cod'] ) ? array_map( 'sanitize_text_field', array_keys( (array) wp_unslash( $_POST['dropi_chile_cod'] ) ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only the keys are used, sanitized.
 		$restore  = isset( $_POST['dropi_chile_restore'] ) ? sanitize_text_field( wp_unslash( $_POST['dropi_chile_restore'] ) ) : '';
 		$defaults = Dropi_Map::defaults();
 		$current  = Dropi_Map::communes();
@@ -104,14 +108,50 @@ final class Communes_Screen {
 			++$changed;
 		}
 
+		// Checkboxes: only the rows shown (the table may be filtered) and only when they change.
+		foreach ( $shown as $cut ) {
+			if ( ! isset( $defaults[ $cut ] ) ) {
+				continue;
+			}
+			$rules  = Coverage::store_rules( $cut );
+			$dropi  = Coverage::dropi( $cut );
+			$wanted = array(
+				'shipping' => in_array( $cut, $shipping, true ) || ( ! $dropi['carriers'] && $rules['shipping'] ), // Disabled boxes are not sent.
+				'cod'      => in_array( $cut, $cod, true ) || ( ! $dropi['cod_carriers'] && $rules['cod'] ),
+			);
+			foreach ( $wanted as $key => $value ) {
+				if ( $value === $rules[ $key ] ) {
+					continue;
+				}
+				if ( $value ) {
+					unset( $stored[ $cut ][ $key ] );
+				} else {
+					$stored[ $cut ][ $key ] = false;
+				}
+				$stored[ $cut ]['user'] = $user->ID;
+				$stored[ $cut ]['date'] = current_time( 'mysql' );
+				Logger::info(
+					sprintf(
+						'Comuna %1$s (%2$s): %3$s %4$s, por %5$s.',
+						Communes::name( $cut ),
+						$cut,
+						'shipping' === $key ? 'despacho' : 'pago al recibir',
+						$value ? 'activado' : 'desactivado',
+						$user->user_login
+					)
+				);
+				++$changed;
+			}
+		}
+
 		if ( isset( $defaults[ $restore ] ) && isset( $stored[ $restore ]['dropi'] ) ) {
 			self::log( $restore, $current[ $restore ], $defaults[ $restore ], $user->user_login );
 			unset( $stored[ $restore ]['dropi'], $stored[ $restore ]['base'] );
 			++$changed;
 		}
 
-		// Keep only rows that still change something (phase 3 adds more columns per row).
-		$stored = array_filter( $stored, static fn( $row ) => isset( $row['dropi'] ) );
+		// Keep only rows that still change something.
+		$stored = array_filter( $stored, static fn( $row ) => isset( $row['dropi'] ) || isset( $row['shipping'] ) || isset( $row['cod'] ) );
 		update_option( Dropi_Map::OPTION, $stored, false );
 
 		Admin::notice(
@@ -195,13 +235,18 @@ final class Communes_Screen {
 			<p>
 				<?php esc_html_e( 'Nombre con que se envía cada comuna a Dropi. Puedes corregirlo: tus cambios se guardan aparte y una actualización del plugin no los pisa. Una comuna sin nombre no se puede enviar.', 'dropi-chile-woocommerce' ); ?>
 			</p>
+			<p>
+				<?php esc_html_e( '«Despacho» apaga una comuna para toda la tienda; donde Dropi no llega, los productos de Dropi no se pueden comprar. «Pago al recibir» quita el pago contra entrega en esa comuna; Dropi lo quita solo donde ninguna transportadora cobra al recibir. En el checkout la comuna sigue en la lista, con el aviso «Por ahora no despachamos a …».', 'dropi-chile-woocommerce' ); ?>
+			</p>
 			<p class="description">
 				<?php
 				echo esc_html(
 					sprintf(
-						/* translators: 1: data source, 2: number of communes changed by the store. */
-						__( 'Fuente: %1$s. Comunas modificadas por la tienda: %2$d.', 'dropi-chile-woocommerce' ),
+						/* translators: 1: data source, 2: coverage source, 3: coverage date, 4: number of names changed by the store. */
+						__( 'Nombres: %1$s. Cobertura: %2$s del %3$s. Nombres modificados por la tienda: %4$d.', 'dropi-chile-woocommerce' ),
 						Dropi_Map::source(),
+						Coverage::data()['source'],
+						Coverage::data()['date'] ? mysql2date( get_option( 'date_format' ), Coverage::data()['date'] ) : '—',
 						$modified
 					)
 				);
@@ -247,11 +292,14 @@ final class Communes_Screen {
 							<th scope="col"><?php esc_html_e( 'Región', 'dropi-chile-woocommerce' ); ?></th>
 							<th scope="col"><?php esc_html_e( 'Nombre en Dropi', 'dropi-chile-woocommerce' ); ?></th>
 							<th scope="col"><?php esc_html_e( 'Estado', 'dropi-chile-woocommerce' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Cobertura Dropi', 'dropi-chile-woocommerce' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Despacho', 'dropi-chile-woocommerce' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Pago al recibir', 'dropi-chile-woocommerce' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
 						<?php if ( ! $rows ) : ?>
-							<tr><td colspan="4"><?php esc_html_e( 'Ninguna comuna coincide con el filtro.', 'dropi-chile-woocommerce' ); ?></td></tr>
+							<tr><td colspan="7"><?php esc_html_e( 'Ninguna comuna coincide con el filtro.', 'dropi-chile-woocommerce' ); ?></td></tr>
 						<?php endif; ?>
 						<?php foreach ( $rows as $cut => $row ) : ?>
 							<?php $input_id = 'dropi-chile-name-' . $cut; ?>
@@ -267,6 +315,7 @@ final class Communes_Screen {
 								<td>
 									<?php self::status( (string) $cut, $row ); ?>
 								</td>
+								<?php self::coverage_cells( (string) $cut, $row['name'] ); ?>
 							</tr>
 						<?php endforeach; ?>
 					</tbody>
@@ -282,6 +331,52 @@ final class Communes_Screen {
 			</form>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Cells «Cobertura Dropi», «Despacho» and «Pago al recibir». A box Dropi's coverage turns
+	 * off is shown off and disabled.
+	 *
+	 * @param string $cut  CUT code.
+	 * @param string $name Commune name.
+	 */
+	private static function coverage_cells( string $cut, string $name ): void {
+		$dropi = Coverage::dropi( $cut );
+		$rules = Coverage::store_rules( $cut );
+		echo '<td>' . esc_html( Coverage::dropi_label( $cut ) ) . '<input type="hidden" name="dropi_chile_rows[]" value="' . esc_attr( $cut ) . '"></td>';
+
+		$boxes = array(
+			'shipping' => array(
+				'on'     => $rules['shipping'] && $dropi['carriers'] > 0,
+				'locked' => 0 === $dropi['carriers'],
+				'why'    => __( 'Dropi no llega', 'dropi-chile-woocommerce' ),
+				/* translators: %s: commune name. */
+				'label'  => __( 'Despacho a %s', 'dropi-chile-woocommerce' ),
+			),
+			'cod'      => array(
+				'on'     => $rules['cod'] && $dropi['cod_carriers'] > 0,
+				'locked' => 0 === $dropi['cod_carriers'],
+				'why'    => __( 'Dropi no cobra al recibir', 'dropi-chile-woocommerce' ),
+				/* translators: %s: commune name. */
+				'label'  => __( 'Pago al recibir en %s', 'dropi-chile-woocommerce' ),
+			),
+		);
+		foreach ( $boxes as $key => $box ) {
+			printf(
+				'<td><label><input type="checkbox" name="dropi_chile_%1$s[%2$s]" value="1" aria-label="%3$s" %4$s %5$s> %6$s</label></td>',
+				esc_attr( $key ),
+				esc_attr( $cut ),
+				esc_attr( sprintf( $box['label'], $name ) ),
+				checked( $box['on'], true, false ),
+				disabled( $box['locked'], true, false ),
+				esc_html(
+					$box['locked']
+						/* translators: %s: reason. */
+						? sprintf( __( 'Desactivado (%s)', 'dropi-chile-woocommerce' ), $box['why'] )
+						: ( $box['on'] ? __( 'Activo', 'dropi-chile-woocommerce' ) : __( 'Desactivado', 'dropi-chile-woocommerce' ) )
+				)
+			);
+		}
 	}
 
 	/**

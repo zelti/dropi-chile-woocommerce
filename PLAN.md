@@ -38,9 +38,11 @@ includes/
 data/
   regions-communes.json          16 regiones y 346 comunas con código CUT (SUBDERE/INE)
   dropi-map.php                  Región WooCommerce → código Dropi; CUT → nombre en Dropi
-  coverage.php                   Cobertura por CUT y transportadora (fase 3)
+  coverage.php                   Cobertura por CUT y transportadora (fase 3), generada por tools/build-coverage.php
 tools/
   check-data.php                 Compara data/ con la tabla CUT y la planilla de Dropi (solo desarrollo)
+  build-coverage.php             Genera data/coverage.php desde la planilla de Dropi (solo desarrollo)
+  xlsx.php                       Lector mínimo de .xlsx para las herramientas
 ```
 
 Datos guardados en cada producto importado (metadatos con prefijo `_dropi_chile_`): id de Dropi, id de variación, id de proveedor, id de bodega, costo, peso, fecha de la última sincronización.
@@ -131,6 +133,7 @@ En la lista de productos hay una columna con el costo en Dropi y el margen real.
 - El stock se actualiza solo. Si llega a 0, el producto queda «Agotado», pero no se oculta ni se borra.
 - **El precio de venta nunca cambia solo.** Si sube el costo en Dropi, se guarda el nuevo costo y se avisa por correo y en el admin. Si el margen queda bajo el mínimo, el producto se marca para revisión.
 - Si un producto desaparece de Dropi, se marca «Agotado» y se avisa.
+- Hecho: el aviso por correo junta los cambios de una revisión (un correo por hora como máximo). Los productos marcados salen en un aviso del admin, con el filtro `?dropi_chile_review=1` y la marca «Revisar» en la columna Dropi; la marca se quita sola cuando el precio vuelve a cubrir el costo. Botón «Revisar ahora» en Ajustes. Los errores de red no cambian nada: reintenta la hora siguiente.
 
 ## Fase 3: cobertura en el checkout
 
@@ -148,6 +151,13 @@ En la lista de productos hay una columna con el costo en Dropi y el margen real.
 - La cobertura de Dropi solo se aplica cuando el carrito tiene productos de Dropi. «Despacho» se aplica a toda la tienda.
 - El precio del despacho sigue en las zonas de envío de WooCommerce. Este plugin no lo cambia.
 - Con el filtro `dropi_chile_coverage`, cada tienda puede reemplazar la tabla de cobertura sin tocar el plugin.
+
+**Cómo quedó.** `tools/build-coverage.php dropi=<planilla.xlsx> date=<AAAA-MM-DD>` genera `data/coverage.php` desde la planilla (dos dígitos por transportadora: con recaudo y sin recaudo). La planilla no nombra las transportadoras: van numeradas, con el máximo a recaudar por paquete (100.000 o 150.000) y el peso máximo de la hoja de transportadoras. Resultado con la planilla actual: 342 comunas con cobertura; sin cobertura Juan Fernández, Tirúa, Antártica y Olivar; Isla de Pascua solo sin recaudo.
+
+- El pago contra entrega (pasarela `cod`, filtro `dropi_chile_cod_gateways`) se quita con `woocommerce_available_payment_gateways`; vale para el checkout por bloques (la Store API lo valida también al pagar) y el clásico.
+- Los bloqueos son errores del carrito (`woocommerce_store_api_cart_errors`; clásico: `woocommerce_after_checkout_validation`): el checkout por bloques los muestra en cuanto el cliente elige la comuna.
+- El monto que se compara con el máximo a recaudar es el de cada proveedor más el despacho completo (cota alta). El peso máximo por paquete es 3 kg (filtro `dropi_chile_max_package_kg`); un producto sin peso cuenta 0.
+- La comuna sale del campo del plugin, del filtro `dropi_chile_customer_commune` (otro plugin de comunas; Casa Copihue lo usa) o de «Ciudad».
 
 ## Fase 4: pedidos
 
