@@ -1,0 +1,199 @@
+<?php
+/**
+ * Tab WooCommerce > Dropi Chile > Ajustes.
+ *
+ * @package DropiChile
+ */
+
+namespace DropiChile;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Token (shown only by its last four characters), «Probar conexión» and the settings.
+ */
+final class Settings_Screen {
+
+	const NONCE = 'dropi_chile_settings';
+
+	/**
+	 * Saves the settings, the token, or tests the connection.
+	 */
+	public static function handle_post(): void {
+		check_admin_referer( self::NONCE );
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each value is cleaned in Settings::save().
+		$input = isset( $_POST['dropi_chile'] ) ? (array) wp_unslash( $_POST['dropi_chile'] ) : array();
+
+		if ( ! empty( $_POST['dropi_chile_delete_token'] ) ) {
+			Settings::delete_token();
+			Logger::info( sprintf( 'Token borrado por %s.', wp_get_current_user()->user_login ) );
+			Admin::notice( 'success', __( 'Se borró el token guardado.', 'dropi-chile-woocommerce' ) );
+			Admin::redirect( 'settings' );
+		}
+
+		// A token is never cleaned with sanitize_text_field() (it could alter it): only trimmed.
+		$token = isset( $_POST['dropi_chile_token'] ) ? trim( (string) wp_unslash( $_POST['dropi_chile_token'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Stored encrypted, never printed.
+		if ( '' !== $token ) {
+			if ( preg_match( '/\s/', $token ) || strlen( $token ) > 2048 ) {
+				Admin::notice( 'error', __( 'El token no puede tener espacios. No se guardó.', 'dropi-chile-woocommerce' ) );
+			} else {
+				Settings::save_token( $token );
+				Logger::info( sprintf( 'Token guardado por %s (termina en %s).', wp_get_current_user()->user_login, Settings::token_hint() ) );
+				Admin::notice( 'success', __( 'Se guardó el token.', 'dropi-chile-woocommerce' ) );
+			}
+		}
+
+		Settings::save( $input );
+
+		// «Probar conexión» is the form's first button, so Enter lands here too: it also saves.
+		if ( ! empty( $_POST['dropi_chile_test'] ) ) {
+			$result = Api::test_connection();
+			if ( true === $result ) {
+				Admin::notice( 'success', __( 'Conexión con Dropi correcta.', 'dropi-chile-woocommerce' ) );
+			} else {
+				Admin::notice( 'error', $result->get_error_message() );
+			}
+			Admin::redirect( 'settings' );
+		}
+
+		Admin::notice( 'success', __( 'Se guardaron los ajustes.', 'dropi-chile-woocommerce' ) );
+		Admin::redirect( 'settings' );
+	}
+
+	/**
+	 * The tab.
+	 */
+	public static function render(): void {
+		$settings = Settings::all();
+		$source   = Settings::token_source();
+		?>
+		<form method="post" action="<?php echo esc_url( Admin::url( 'settings' ) ); ?>">
+			<?php wp_nonce_field( self::NONCE ); ?>
+
+			<h2><?php esc_html_e( 'Conexión', 'dropi-chile-woocommerce' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="dropi-chile-token"><?php esc_html_e( 'Token de integración', 'dropi-chile-woocommerce' ); ?></label></th>
+					<td>
+						<?php if ( 'constant' === $source ) : ?>
+							<p>
+								<?php
+								echo esc_html(
+									sprintf(
+										/* translators: %s: last characters of the token. */
+										__( 'Definido en wp-config.php con la constante DROPI_CHILE_TOKEN (termina en %s). Tiene prioridad sobre el token guardado aquí.', 'dropi-chile-woocommerce' ),
+										Settings::token_hint()
+									)
+								);
+								?>
+							</p>
+						<?php else : ?>
+							<input type="password" class="regular-text code" id="dropi-chile-token" name="dropi_chile_token" value="" autocomplete="new-password" spellcheck="false" aria-describedby="dropi-chile-token-help">
+							<p class="description" id="dropi-chile-token-help">
+								<?php
+								if ( 'option' === $source ) {
+									echo esc_html(
+										sprintf(
+											/* translators: %s: last characters of the token. */
+											__( 'Hay un token guardado (termina en %s). Escribe otro solo para reemplazarlo.', 'dropi-chile-woocommerce' ),
+											Settings::token_hint()
+										)
+									);
+								} elseif ( Settings::token_unreadable() ) {
+									esc_html_e( 'Hay un token guardado que ya no se puede leer (cambiaron las claves de wp-config.php). Vuelve a escribirlo.', 'dropi-chile-woocommerce' );
+								} else {
+									esc_html_e( 'Se crea en Dropi, en Mis integraciones. Se guarda cifrado y no se vuelve a mostrar.', 'dropi-chile-woocommerce' );
+								}
+								?>
+							</p>
+							<?php if ( 'option' === $source || Settings::token_unreadable() ) : ?>
+								<p><label><input type="checkbox" name="dropi_chile_delete_token" value="1"> <?php esc_html_e( 'Borrar el token guardado', 'dropi-chile-woocommerce' ); ?></label></p>
+							<?php endif; ?>
+						<?php endif; ?>
+						<p>
+							<button type="submit" class="button" name="dropi_chile_test" value="1"><?php esc_html_e( 'Guardar y probar conexión', 'dropi-chile-woocommerce' ); ?></button>
+						</p>
+					</td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( 'Precios', 'dropi-chile-woocommerce' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="dropi-chile-margin"><?php esc_html_e( 'Margen mínimo', 'dropi-chile-woocommerce' ); ?></label></th>
+					<td>
+						<input type="number" class="small-text" id="dropi-chile-margin" name="dropi_chile[min_margin]" value="<?php echo esc_attr( (string) $settings['min_margin'] ); ?>" min="0" max="90" step="1" aria-describedby="dropi-chile-margin-help"> %
+						<p class="description" id="dropi-chile-margin-help"><?php esc_html_e( 'Ganancia mínima sobre el precio de venta, después de pagar el costo y el despacho estimado. Un producto de Dropi bajo este margen no se puede publicar.', 'dropi-chile-woocommerce' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="dropi-chile-shipping"><?php esc_html_e( 'Despacho estimado por proveedor', 'dropi-chile-woocommerce' ); ?></label></th>
+					<td>
+						$ <input type="number" class="regular-text" id="dropi-chile-shipping" name="dropi_chile[shipping_estimate]" value="<?php echo esc_attr( (string) $settings['shipping_estimate'] ); ?>" min="0" step="1" aria-describedby="dropi-chile-shipping-help">
+						<p class="description" id="dropi-chile-shipping-help"><?php esc_html_e( 'Lo que cobra Dropi por cada envío. Se usa para calcular la ganancia real; no cambia lo que paga el cliente.', 'dropi-chile-woocommerce' ); ?></p>
+					</td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( 'Pedidos', 'dropi-chile-woocommerce' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="dropi-chile-mode"><?php esc_html_e( 'Cuándo enviar pedidos', 'dropi-chile-woocommerce' ); ?></label></th>
+					<td>
+						<select id="dropi-chile-mode" name="dropi_chile[order_mode]" aria-describedby="dropi-chile-mode-help">
+							<?php
+							$modes = array(
+								'off'    => __( 'Desactivado', 'dropi-chile-woocommerce' ),
+								'log'    => __( 'Solo registro (no envía, anota lo que mandaría)', 'dropi-chile-woocommerce' ),
+								'manual' => __( 'Manual, desde cada pedido', 'dropi-chile-woocommerce' ),
+								'auto'   => __( 'Automático al pasar a «Procesando»', 'dropi-chile-woocommerce' ),
+							);
+							foreach ( $modes as $value => $label ) :
+								?>
+								<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['order_mode'], $value ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description" id="dropi-chile-mode-help"><?php esc_html_e( 'El envío de pedidos todavía no está disponible en esta versión: por ahora ningún modo envía nada.', 'dropi-chile-woocommerce' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="dropi-chile-status"><?php esc_html_e( 'Estado inicial en Dropi', 'dropi-chile-woocommerce' ); ?></label></th>
+					<td>
+						<select id="dropi-chile-status" name="dropi_chile[initial_status]" aria-describedby="dropi-chile-status-help">
+							<option value="PENDIENTE" <?php selected( $settings['initial_status'], 'PENDIENTE' ); ?>><?php esc_html_e( 'PENDIENTE: el proveedor lo ve de inmediato', 'dropi-chile-woocommerce' ); ?></option>
+							<option value="PENDIENTE CONFIRMACION" <?php selected( $settings['initial_status'], 'PENDIENTE CONFIRMACION' ); ?>><?php esc_html_e( 'PENDIENTE CONFIRMACION: hay que confirmarlo en Dropi', 'dropi-chile-woocommerce' ); ?></option>
+						</select>
+						<p class="description" id="dropi-chile-status-help"><?php esc_html_e( 'Con PENDIENTE el pedido todavía se puede editar en Dropi.', 'dropi-chile-woocommerce' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="dropi-chile-email"><?php esc_html_e( 'Correo de avisos', 'dropi-chile-woocommerce' ); ?></label></th>
+					<td>
+						<input type="email" class="regular-text" id="dropi-chile-email" name="dropi_chile[notify_email]" value="<?php echo esc_attr( $settings['notify_email'] ); ?>" placeholder="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>" aria-describedby="dropi-chile-email-help">
+						<p class="description" id="dropi-chile-email-help"><?php esc_html_e( 'Errores de envío y cambios de costo. Vacío: el correo del administrador.', 'dropi-chile-woocommerce' ); ?></p>
+					</td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( 'Checkout', 'dropi-chile-woocommerce' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Campo «Comuna»', 'dropi-chile-woocommerce' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="dropi_chile[commune_field]" value="1" <?php checked( $settings['commune_field'] ); ?> aria-describedby="dropi-chile-commune-help"> <?php esc_html_e( 'Agregar la lista de comunas de la región en el checkout', 'dropi-chile-woocommerce' ); ?></label>
+						<p class="description" id="dropi-chile-commune-help">
+							<?php esc_html_e( 'Desactívalo si la tienda ya usa otro campo de comuna que la escribe en «Ciudad»: el plugin la reconoce desde ahí.', 'dropi-chile-woocommerce' ); ?>
+							<?php if ( $settings['commune_field'] && ! Communes::field_enabled() ) : ?>
+								<strong><?php esc_html_e( 'Ahora está apagado por otro plugin de la tienda (filtro dropi_chile_commune_field_enabled).', 'dropi-chile-woocommerce' ); ?></strong>
+							<?php endif; ?>
+						</p>
+					</td>
+				</tr>
+			</table>
+
+			<?php submit_button( __( 'Guardar ajustes', 'dropi-chile-woocommerce' ) ); ?>
+		</form>
+		<?php
+	}
+}

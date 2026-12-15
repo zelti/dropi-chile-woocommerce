@@ -29,14 +29,19 @@ final class Plugin {
 			return;
 		}
 
+		require_once DROPI_CHILE_DIR . 'includes/class-settings.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-logger.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-api.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-communes.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-dropi-map.php';
 
 		Communes::init();
 
 		if ( is_admin() ) {
+			require_once DROPI_CHILE_DIR . 'includes/class-admin.php';
+			require_once DROPI_CHILE_DIR . 'includes/class-settings-screen.php';
 			require_once DROPI_CHILE_DIR . 'includes/class-communes-screen.php';
-			Communes_Screen::init();
+			Admin::init();
 		}
 	}
 }

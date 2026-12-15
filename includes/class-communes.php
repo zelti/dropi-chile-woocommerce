@@ -64,9 +64,9 @@ final class Communes {
 		 * Return false when the store already has a commune field that writes the commune's
 		 * name to the city: the plugin then recognises the commune from that text.
 		 *
-		 * @param bool $enabled Default true.
+		 * @param bool $enabled The «Campo Comuna» setting (on by default).
 		 */
-		return (bool) apply_filters( 'dropi_chile_commune_field_enabled', true );
+		return (bool) apply_filters( 'dropi_chile_commune_field_enabled', (bool) Settings::get( 'commune_field' ) );
 	}
 
 	/**

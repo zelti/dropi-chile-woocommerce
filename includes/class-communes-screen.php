@@ -18,10 +18,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Communes_Screen {
 
-	const PAGE       = 'dropi-chile';
 	const TAB        = 'communes';
 	const NONCE      = 'dropi_chile_communes';
-	const CAPABILITY = 'manage_woocommerce';
 	const MAX_LENGTH = 60;
 
 	// The «Restaurar» buttons belong to their own form (HTML form attribute), so that Enter in
@@ -30,50 +28,12 @@ final class Communes_Screen {
 	const RESTORE_NONCE = '_dropi_chile_restore_nonce';
 
 	/**
-	 * Hooks.
-	 */
-	public static function init(): void {
-		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 60 );
-	}
-
-	/**
-	 * Adds WooCommerce > Dropi Chile.
-	 */
-	public static function menu(): void {
-		$hook = add_submenu_page(
-			'woocommerce',
-			__( 'Dropi Chile', 'dropi-chile-woocommerce' ),
-			__( 'Dropi Chile', 'dropi-chile-woocommerce' ),
-			self::CAPABILITY,
-			self::PAGE,
-			array( __CLASS__, 'render' )
-		);
-
-		if ( $hook ) {
-			add_action( 'load-' . $hook, array( __CLASS__, 'handle_post' ) );
-			add_action( 'admin_print_styles-' . $hook, array( __CLASS__, 'styles' ) );
-		}
-	}
-
-	/**
-	 * URL of the screen, keeping the given filters.
+	 * URL of the tab, keeping the given filters.
 	 *
 	 * @param array<string, string> $args Extra query arguments.
 	 */
 	private static function url( array $args = array() ): string {
-		return add_query_arg(
-			array_filter(
-				array_merge(
-					array(
-						'page' => self::PAGE,
-						'tab'  => self::TAB,
-					),
-					$args
-				),
-				'strlen'
-			),
-			admin_url( 'admin.php' )
-		);
+		return Admin::url( self::TAB, $args );
 	}
 
 	/**
@@ -111,12 +71,6 @@ final class Communes_Screen {
 	 * Saves the edited names and restores a row, then goes back to the screen.
 	 */
 	public static function handle_post(): void {
-		if ( ! isset( $_POST['dropi_chile_names'] ) && ! isset( $_POST['dropi_chile_restore'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only checks whether there is a form to handle; the nonce is checked below.
-			return;
-		}
-		if ( ! current_user_can( self::CAPABILITY ) ) {
-			wp_die( esc_html__( 'No tienes permiso para cambiar las comunas.', 'dropi-chile-woocommerce' ), 403 );
-		}
 		check_admin_referer( self::NONCE, isset( $_POST['dropi_chile_restore'] ) ? self::RESTORE_NONCE : '_wpnonce' );
 
 		$names    = isset( $_POST['dropi_chile_names'] ) ? (array) wp_unslash( $_POST['dropi_chile_names'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each name is sanitized below.
@@ -160,17 +114,14 @@ final class Communes_Screen {
 		$stored = array_filter( $stored, static fn( $row ) => isset( $row['dropi'] ) );
 		update_option( Dropi_Map::OPTION, $stored, false );
 
-		$filters = self::filters();
-		wp_safe_redirect(
-			self::url(
-				array(
-					's'       => $filters['s'],
-					'region'  => $filters['region'],
-					'changed' => (string) $changed,
-				)
-			)
+		Admin::notice(
+			'success',
+			0 === $changed
+				? __( 'No había cambios que guardar.', 'dropi-chile-woocommerce' )
+				/* translators: %d: number of communes changed. */
+				: sprintf( _n( 'Se guardó %d cambio.', 'Se guardaron %d cambios.', $changed, 'dropi-chile-woocommerce' ), $changed )
 		);
-		exit;
+		Admin::redirect( self::TAB, self::filters() );
 	}
 
 	/**
@@ -182,7 +133,7 @@ final class Communes_Screen {
 	 * @param string $login User who made the change.
 	 */
 	private static function log( string $cut, string $old, string $name, string $login ): void {
-		wc_get_logger()->info(
+		Logger::info(
 			sprintf(
 				'Comuna %1$s (%2$s): nombre en Dropi «%3$s» → «%4$s», por %5$s.',
 				Communes::name( $cut ),
@@ -190,16 +141,8 @@ final class Communes_Screen {
 				'' === $old ? '(sin nombre)' : $old,
 				'' === $name ? '(sin nombre)' : $name,
 				$login
-			),
-			array( 'source' => 'dropi-chile' )
+			)
 		);
-	}
-
-	/**
-	 * Small styles for the table.
-	 */
-	public static function styles(): void {
-		wp_enqueue_style( 'dropi-chile-admin', DROPI_CHILE_URL . 'assets/css/admin.css', array(), DROPI_CHILE_VERSION . '.' . filemtime( DROPI_CHILE_DIR . 'assets/css/admin.css' ) );
 	}
 
 	/**
@@ -241,40 +184,14 @@ final class Communes_Screen {
 	}
 
 	/**
-	 * The screen.
+	 * The tab.
 	 */
 	public static function render(): void {
-		if ( ! current_user_can( self::CAPABILITY ) ) {
-			wp_die( esc_html__( 'No tienes permiso para ver esta página.', 'dropi-chile-woocommerce' ), 403 );
-		}
-
 		$filters  = self::filters();
 		$rows     = self::rows( $filters );
 		$modified = count( array_filter( Dropi_Map::stored(), static fn( $row ) => isset( $row['dropi'] ) ) );
-		$changed  = isset( $_GET['changed'] ) ? absint( $_GET['changed'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Notice after redirect.
 		?>
-		<div class="wrap dropi-chile-communes">
-			<h1><?php esc_html_e( 'Dropi Chile', 'dropi-chile-woocommerce' ); ?></h1>
-
-			<nav class="nav-tab-wrapper">
-				<a href="<?php echo esc_url( self::url() ); ?>" class="nav-tab nav-tab-active" aria-current="page"><?php esc_html_e( 'Comunas', 'dropi-chile-woocommerce' ); ?></a>
-			</nav>
-
-			<?php if ( null !== $changed ) : ?>
-				<div class="notice notice-success is-dismissible">
-					<p>
-						<?php
-						echo esc_html(
-							0 === $changed
-								? __( 'No había cambios que guardar.', 'dropi-chile-woocommerce' )
-								/* translators: %d: number of communes changed. */
-								: sprintf( _n( 'Se guardó %d cambio.', 'Se guardaron %d cambios.', $changed, 'dropi-chile-woocommerce' ), $changed )
-						);
-						?>
-					</p>
-				</div>
-			<?php endif; ?>
-
+		<div class="dropi-chile-communes">
 			<p>
 				<?php esc_html_e( 'Nombre con que se envía cada comuna a Dropi. Puedes corregirlo: tus cambios se guardan aparte y una actualización del plugin no los pisa. Una comuna sin nombre no se puede enviar.', 'dropi-chile-woocommerce' ); ?>
 			</p>
@@ -292,7 +209,7 @@ final class Communes_Screen {
 			</p>
 
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="dropi-chile-communes__filters">
-				<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE ); ?>">
+				<input type="hidden" name="page" value="<?php echo esc_attr( Admin::PAGE ); ?>">
 				<input type="hidden" name="tab" value="<?php echo esc_attr( self::TAB ); ?>">
 
 				<label for="dropi-chile-region"><?php esc_html_e( 'Región', 'dropi-chile-woocommerce' ); ?></label>
