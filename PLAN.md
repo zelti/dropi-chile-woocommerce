@@ -10,7 +10,8 @@ Los errores listados salen de probar el plugin oficial de Dropi (`wc-dropi-integ
 - **Nada se envía a Dropi si se sabe que va a fallar.** Antes de cada envío se revisa todo lo que se puede revisar.
 - **Cada error queda escrito donde se ve.** Se registra en las notas del pedido o del producto, en lenguaje claro, con el mensaje original de Dropi. Ningún intento pisa al anterior.
 - **El token nunca se escribe en logs, notas ni pantallas.** Solo se muestran los últimos 4 caracteres.
-- **No se tocan las regiones ni los campos del checkout de WooCommerce.** El plugin traduce los datos al formato de Dropi solo al enviar el pedido.
+- **No se reemplazan las regiones de WooCommerce.** El plugin solo agrega el campo «Comuna» y traduce los datos al formato de Dropi al enviar el pedido.
+- **La comuna se identifica por su código CUT, no por el nombre.** El código evita errores de tildes, mayúsculas y nombres distintos; los nombres se traducen al de Dropi en un solo lugar.
 
 ## Estructura
 
@@ -21,6 +22,8 @@ includes/
   class-settings.php             Página WooCommerce > Dropi Chile, token cifrado
   class-api.php                  Cliente HTTP (SSL verificado, reintentos, errores tipados)
   class-logger.php               Log en WooCommerce > Estado > Registros, sin token
+  class-communes.php             Campo «Comuna» en el checkout (fase 1)
+  class-dropi-map.php            Traductor región/comuna → formato Dropi (fase 1)
   class-importer.php             Catálogo, importación y fotos (fase 1)
   class-publish-guard.php        Revisiones antes de publicar (fase 1)
   class-sync.php                 Stock y costo programados (fase 2)
@@ -28,8 +31,9 @@ includes/
   class-orders.php               Envío, división por proveedor y reintentos (fase 4)
   class-tracking.php             Seguimiento (fase 5)
 data/
-  coverage.php                   Cobertura por comuna y transportadora (fase 3)
-  communes.php                   Nombres de comuna de WooCommerce → nombre en Dropi
+  regions-communes.json          16 regiones y 346 comunas con código CUT (SUBDERE/INE)
+  dropi-map.php                  Región WooCommerce → código Dropi; CUT → nombre en Dropi
+  coverage.php                   Cobertura por CUT y transportadora (fase 3)
 ```
 
 Datos guardados en cada producto importado (metadatos con prefijo `_dropi_chile_`): id de Dropi, id de variación, id de proveedor, id de bodega, costo, peso, fecha de la última sincronización.
@@ -44,8 +48,28 @@ Datos guardados en cada producto importado (metadatos con prefijo `_dropi_chile_
 | Estado inicial del pedido en Dropi | PENDIENTE | PENDIENTE (el proveedor lo ve de inmediato, todavía se puede editar) o PENDIENTE CONFIRMACION (hay que confirmarlo en Dropi). |
 | Cuándo enviar pedidos | Desactivado | Desactivado, solo registro (no envía, solo anota lo que mandaría), manual o automático al pasar a «Procesando». |
 | Correo de avisos | correo del admin | Errores de envío y cambios de costo. |
+| Campo «Comuna» | Activado | Lista de comunas por región en el checkout. Se desactiva si la tienda ya usa otro plugin de comunas. |
 
-## Fase 1: conexión e importación
+## Fase 1: conexión, comunas e importación
+
+Las comunas van en esta fase porque la cobertura y el envío de pedidos dependen de ellas.
+
+### Campo «Comuna» (`class-communes.php`)
+
+- Lista de comunas de la región elegida, en el checkout por bloques (API de campos adicionales) y en el clásico.
+- Guarda el código CUT en el pedido (`_dropi_chile_commune_cut`) y copia el nombre a «Ciudad», para que el pedido se lea normal en el admin y en los correos.
+- No reemplaza las regiones de WooCommerce. El plugin oficial sí lo hace, con códigos propios.
+- Si se desactiva en los ajustes (o si otro plugin ya agrega un campo de comuna, detectado con un filtro), el traductor reconoce la comuna desde el texto de «Ciudad»: mayúsculas, sin tildes, sin apóstrofos ni guiones, comparado con los nombres oficiales y los de Dropi.
+- Fuente de la lista: Código Único Territorial (CUT) de SUBDERE/INE, con la fecha de consulta en el archivo.
+
+### Traductor a Dropi (`class-dropi-map.php`)
+
+- **Región:** código de WooCommerce → código de Dropi (`CL-RM` → `RM`). Solo `RM` está probado; los demás se confirman con Dropi (pregunta 5).
+- **Comuna:** código CUT → nombre en Dropi, en mayúsculas (`13123` → `PROVIDENCIA`). Variantes conocidas: Paihuano → PAIGUANO, La Calera → CALERA, Llay-Llay → LLAILLAY, Marchigüe → MARCHIHUE, Treguaco → TREHUACO, Cholchol → CHOL CHOL, O'Higgins → OHIGGINS, Olivar → por confirmar (OLIVAR ALTO u OLIVAR BAJO).
+- El filtro `dropi_chile_commune_map` permite corregir una traducción sin tocar el plugin.
+- Si una comuna no se puede traducir, el pedido no se envía y queda la nota «Dropi: comuna no reconocida».
+
+### Conexión e importación
 
 **Hace:**
 - Guarda el token y prueba la conexión (`categories/`).
@@ -81,19 +105,18 @@ En la lista de productos hay una columna con el costo en Dropi y el margen real.
 
 ## Fase 3: cobertura en el checkout
 
-- `data/coverage.php` trae la planilla de cobertura de Dropi (comuna × transportadora, con y sin recaudo), con la fecha de la planilla.
-- `data/communes.php` traduce los nombres de comuna de la tienda al nombre que usa Dropi. Hay 8 casos conocidos: Paihuano → PAIGUANO, La Calera → CALERA, Llay-Llay → LLAILLAY, Marchigüe → MARCHIHUE, Treguaco → TREHUACO, Cholchol → CHOL CHOL, O'Higgins → OHIGGINS, Olivar → OLIVAR ALTO.
+- `data/coverage.php` trae la planilla de cobertura de Dropi (transportadora, con y sin recaudo), por código CUT y con la fecha de la planilla. La comuna se obtiene del campo de la fase 1.
 - En el checkout:
   - Comuna sin cobertura (Juan Fernández, Tirúa, Antártica): no se puede comprar y se muestra un aviso.
   - Comuna solo sin recaudo (Isla de Pascua): no se ofrece pago contra entrega.
   - Pedido de más de $150.000: no se ofrece pago contra entrega (es el máximo a cobrar por envío).
   - Paquete de un proveedor de más de 3 kg: aviso y bloqueo.
-- Con un filtro, cada tienda puede reemplazar la tabla de cobertura o el mapa de comunas sin tocar el plugin.
+- Con el filtro `dropi_chile_coverage`, cada tienda puede reemplazar la tabla de cobertura sin tocar el plugin.
 
 ## Fase 4: pedidos
 
 **Antes de enviar:**
-- región en formato Dropi (`CL-RM` → `RM`) y comuna con el nombre de Dropi, en mayúsculas;
+- región y comuna traducidas con `class-dropi-map.php` (fase 1);
 - todos los productos del pedido son de Dropi y tienen proveedor;
 - ganancia por proveedor > 0 (lo que paga el cliente por esos productos − costo − despacho estimado);
 - comuna con cobertura para el tipo de pago;
@@ -124,12 +147,16 @@ Depende de que Dropi entregue los endpoints. Incluiría el número de guía y la
 2. ¿Hay un endpoint para consultar el saldo de la wallet?
 3. ¿Hay endpoints de seguimiento, novedades y cancelación de pedidos?
 4. ¿El costo de despacho varía por región? ¿Cuánto cuesta sin recaudo?
-5. ¿Cuáles son los códigos de región que acepta la API, además de `RM`?
+5. ¿Cuáles son los códigos de región que acepta la API, además de `RM`? ¿Olivar va como OLIVAR ALTO u OLIVAR BAJO?
 6. ¿Si se cancela un pedido, se devuelve el saldo descontado de la wallet?
 7. ¿Hay webhooks para los cambios de estado o de stock?
+
+## Casa Copihue
+
+Casa Copihue tiene hoy su propio campo de comuna en `casa-copihue-core`. Mientras esté activo, el plugin no agrega un segundo campo (filtro `dropi_chile_commune_field_enabled`) y lee la comuna desde «Ciudad». Cuando el plugin esté en producción, se desactiva el campo de `casa-copihue-core` y queda el del plugin. Los pedidos antiguos siguen funcionando, porque ambos guardan el nombre en «Ciudad».
 
 ## Pruebas
 
 - PHPCS con WordPress Coding Standards (`phpcs.xml.dist`).
-- Pruebas unitarias para el mapeo de comunas y regiones, el cálculo de ganancia, la división por proveedor y la revisión antes de publicar.
+- Pruebas unitarias para el traductor de regiones y comunas (las 346 comunas deben tener nombre en Dropi o estar marcadas sin cobertura), el cálculo de ganancia, la división por proveedor y la revisión antes de publicar.
 - Pruebas manuales contra la API con un token de prueba, en una tienda local.
