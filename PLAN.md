@@ -24,6 +24,7 @@ includes/
   class-logger.php               Log en WooCommerce > Estado > Registros, sin token
   class-communes.php             Campo «Comuna» en el checkout (fase 1)
   class-dropi-map.php            Traductor región/comuna → formato Dropi (fase 1)
+  class-communes-screen.php      Pantalla WooCommerce > Dropi Chile > Comunas (fases 1 y 3)
   class-importer.php             Catálogo, importación y fotos (fase 1)
   class-publish-guard.php        Revisiones antes de publicar (fase 1)
   class-sync.php                 Stock y costo programados (fase 2)
@@ -66,8 +67,22 @@ Las comunas van en esta fase porque la cobertura y el envío de pedidos dependen
 
 - **Región:** código de WooCommerce → código de Dropi (`CL-RM` → `RM`). Solo `RM` está probado; los demás se confirman con Dropi (pregunta 5).
 - **Comuna:** código CUT → nombre en Dropi, en mayúsculas (`13123` → `PROVIDENCIA`). Variantes conocidas: Paihuano → PAIGUANO, La Calera → CALERA, Llay-Llay → LLAILLAY, Marchigüe → MARCHIHUE, Treguaco → TREHUACO, Cholchol → CHOL CHOL, O'Higgins → OHIGGINS. Olivar (`06111`) aparece en la planilla de Dropi dividida en «OLIVAR - ALTO» y «OLIVAR - BAJO», que son localidades de esa comuna, y las dos figuran sin cobertura: se trata como comuna sin cobertura hasta que Dropi diga otra cosa.
-- El filtro `dropi_chile_commune_map` permite corregir una traducción sin tocar el plugin.
+- El nombre en Dropi de cada comuna se ve y se corrige en la pantalla **Comunas** (abajo). El filtro `dropi_chile_commune_map` queda para quien prefiera hacerlo por código.
 - Si una comuna no se puede traducir, el pedido no se envía y queda la nota «Dropi: comuna no reconocida».
+
+### Pantalla «Comunas» (WooCommerce > Dropi Chile > Comunas)
+
+Una tabla con las 346 comunas, con buscador y filtro por región. En la fase 1 trae las columnas Comuna, Región y **Nombre en Dropi** (editable). La fase 3 agrega las columnas de cobertura, Despacho y Pago al recibir.
+
+| Comuna | Región | Nombre en Dropi | Cobertura Dropi | Despacho | Pago al recibir |
+| --- | --- | --- | --- | --- | --- |
+| Providencia | Metropolitana | `PROVIDENCIA` | 2 de 4 con recaudo | Activo | Activo |
+| Olivar | O'Higgins | `OLIVAR - ALTO` | Sin cobertura | Desactivado (sin cobertura) | — |
+
+- Los valores del plugin viven en `data/`. Los cambios de la tienda se guardan aparte, en la opción `dropi_chile_communes`, y solo para las filas modificadas, así que una actualización del plugin no los pisa.
+- Las filas cambiadas quedan marcadas «Modificada» y tienen el botón «Restaurar».
+- Si una actualización trae datos nuevos de Dropi que contradicen un cambio de la tienda, la fila muestra un aviso.
+- Formulario con nonce y permiso `manage_woocommerce`. Cada cambio queda en el log con el usuario y la fecha.
 
 ### Conexión e importación
 
@@ -111,6 +126,13 @@ En la lista de productos hay una columna con el costo en Dropi y el margen real.
   - Comuna solo sin recaudo (Isla de Pascua): no se ofrece pago contra entrega.
   - Pedido de más de $150.000: no se ofrece pago contra entrega (es el máximo a cobrar por envío).
   - Paquete de un proveedor de más de 3 kg: aviso y bloqueo.
+- En la pantalla **Comunas** se agregan tres columnas:
+  - **Cobertura Dropi**: solo lectura, sale de la planilla e indica su fecha.
+  - **Despacho** (Activo / Desactivado): la tienda puede desactivar el despacho a una comuna aunque Dropi llegue, por ejemplo por costo. Si Dropi no llega, queda desactivado y no se puede activar.
+  - **Pago al recibir** (Activo / Desactivado): quita solo el pago contra entrega en esa comuna. Se desactiva solo si Dropi no cobra al recibir ahí.
+- La comuna con despacho desactivado sigue en la lista del checkout, con el aviso «Por ahora no despachamos a esta comuna», para que el cliente no crea que falta su comuna.
+- La cobertura de Dropi solo se aplica cuando el carrito tiene productos de Dropi. «Despacho» se aplica a toda la tienda.
+- El precio del despacho sigue en las zonas de envío de WooCommerce. Este plugin no lo cambia.
 - Con el filtro `dropi_chile_coverage`, cada tienda puede reemplazar la tabla de cobertura sin tocar el plugin.
 
 ## Fase 4: pedidos
@@ -153,7 +175,7 @@ Depende de que Dropi entregue los endpoints. Incluiría el número de guía y la
 
 ## Casa Copihue
 
-Casa Copihue tiene hoy su propio campo de comuna en `casa-copihue-core`. Mientras esté activo, el plugin no agrega un segundo campo (filtro `dropi_chile_commune_field_enabled`) y lee la comuna desde «Ciudad». Cuando el plugin esté en producción, se desactiva el campo de `casa-copihue-core` y queda el del plugin. Los pedidos antiguos siguen funcionando, porque ambos guardan el nombre en «Ciudad».
+Casa Copihue tiene hoy su propio campo de comuna en `casa-copihue-core`. Mientras esté activo, el plugin no agrega un segundo campo (filtro `dropi_chile_commune_field_enabled`) y lee la comuna desde «Ciudad». Cuando el plugin esté en producción, se desactiva el campo de `casa-copihue-core` y queda el del plugin. Los pedidos antiguos siguen funcionando, porque ambos guardan el nombre en «Ciudad». Los cambios de la pantalla «Comunas» se llevan a producción con una migración de `casa-copihue-core`, porque la base local no sube.
 
 ## Pruebas
 
