@@ -90,3 +90,8 @@
 .dropi-chile-pages {
 	margin: 16px 0;
 }
+
+/* Products list. */
+.wp-list-table .column-dropi_chile {
+	width: 9em;
+}

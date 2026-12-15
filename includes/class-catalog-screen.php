@@ -37,6 +37,7 @@ final class Catalog_Screen {
 			Admin::redirect( self::TAB, array( 'product' => (string) $dropi_id ) );
 		}
 
+		$raw        = self::with_supplier_name( $raw );
 		$product_id = Importer::import( $raw, $category, $price );
 		if ( is_wp_error( $product_id ) ) {
 			Admin::notice( 'error', $product_id->get_error_message() );
@@ -46,6 +47,27 @@ final class Catalog_Screen {
 		Admin::notice( 'success', __( 'Producto importado desde Dropi. Revísalo antes de publicarlo.', 'dropi-chile-woocommerce' ) );
 		wp_safe_redirect( (string) get_edit_post_link( $product_id, 'raw' ) );
 		exit;
+	}
+
+	/**
+	 * Adds the supplier's name, which products/v2 does not send, from the catalog search.
+	 *
+	 * @param array<string, mixed> $raw Product from products/v2.
+	 * @return array<string, mixed>
+	 */
+	private static function with_supplier_name( array $raw ): array {
+		if ( ! empty( $raw['user']['store_name'] ) || ! empty( $raw['user']['name'] ) ) {
+			return $raw;
+		}
+		$keywords = (string) ( $raw['sku'] ?? '' ) !== '' ? (string) $raw['sku'] : (string) ( $raw['name'] ?? '' );
+		$results  = Api::products( $keywords, 1, 20 );
+		foreach ( is_wp_error( $results ) ? array() : $results as $item ) {
+			if ( (int) ( $item['id'] ?? 0 ) === (int) ( $raw['id'] ?? 0 ) && is_array( $item['user'] ?? null ) ) {
+				$raw['user'] = array_merge( (array) ( $raw['user'] ?? array() ), $item['user'] );
+				break;
+			}
+		}
+		return $raw;
 	}
 
 	/**
@@ -181,7 +203,7 @@ final class Catalog_Screen {
 			return;
 		}
 
-		$item     = Importer::normalize( $raw );
+		$item     = Importer::normalize( self::with_supplier_name( $raw ) );
 		$existing = Importer::find( $item['id'] );
 		$cost     = 'variable' === $item['type'] ? max( array_column( $item['variations'], 'cost' ) ) : $item['cost'];
 		$initial  = Pricing::initial_price( $cost );

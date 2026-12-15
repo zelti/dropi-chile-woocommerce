@@ -48,6 +48,7 @@ final class Publish_Guard {
 			add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
 			add_filter( 'manage_edit-product_columns', array( __CLASS__, 'columns' ), 20 );
 			add_action( 'manage_product_posts_custom_column', array( __CLASS__, 'column' ), 10, 2 );
+			add_action( 'admin_enqueue_scripts', array( __CLASS__, 'list_styles' ) );
 		}
 	}
 
@@ -318,6 +319,16 @@ final class Publish_Guard {
 			</details>
 		<?php endif; ?>
 		<?php
+	}
+
+	/**
+	 * Width of the «Dropi» column in the products list.
+	 */
+	public static function list_styles(): void {
+		$screen = get_current_screen();
+		if ( $screen && 'edit-product' === $screen->id ) {
+			wp_enqueue_style( 'dropi-chile-admin', DROPI_CHILE_URL . 'assets/css/admin.css', array(), DROPI_CHILE_VERSION . '.' . filemtime( DROPI_CHILE_DIR . 'assets/css/admin.css' ) );
+		}
 	}
 
 	/**
