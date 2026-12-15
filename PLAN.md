@@ -70,6 +70,7 @@ Las comunas van en esta fase porque la cobertura y el envío de pedidos dependen
 
 - **Región:** código de WooCommerce → código de Dropi (`CL-RM` → `RM`): el código de WooCommerce sin «CL-», como lo manda el plugin oficial para las 16 regiones. Solo `RM` está probado; los demás se confirman con Dropi (pregunta 5).
 - **Comuna:** código CUT → nombre en Dropi, en mayúsculas (`13123` → `PROVIDENCIA`). Variantes conocidas: Paihuano → PAIGUANO, La Calera → CALERA, Llay-Llay → LLAILLAY, Marchigüe → MARCHIHUE, Treguaco → TREHUACO, Cholchol → CHOL CHOL, O'Higgins → OHIGGINS. Olivar (`06111`) aparece en la planilla de Dropi dividida en «OLIVAR - ALTO» y «OLIVAR - BAJO», que son localidades de esa comuna, y las dos figuran sin cobertura: se trata como comuna sin cobertura hasta que Dropi diga otra cosa.
+- Los nombres salen de la planilla de cobertura de Dropi (`COLINA`), no de la lista de localidades del plugin oficial (`COLINA - SANTIAGO`): Dropi revisa y corrige la dirección antes de despachar.
 - El nombre en Dropi de cada comuna se ve y se corrige en la pantalla **Comunas** (abajo). El filtro `dropi_chile_commune_map` queda para quien prefiera hacerlo por código.
 - Si una comuna no se puede traducir, el pedido no se envía y queda la nota «Dropi: comuna no reconocida».
 
@@ -172,7 +173,7 @@ Depende de que Dropi entregue los endpoints. Incluiría el número de guía y la
 2. ¿Hay un endpoint para consultar el saldo de la wallet?
 3. ¿Hay endpoints de seguimiento, novedades y cancelación de pedidos?
 4. ¿El costo de despacho varía por región? ¿Cuánto cuesta sin recaudo?
-5. ¿Cuáles son los códigos de región que acepta la API, además de `RM`? ¿Olivar (OLIVAR - ALTO y OLIVAR - BAJO en la planilla) tiene cobertura? ¿La ciudad del pedido debe ir con el nombre de la planilla de cobertura? (La lista de localidades del plugin oficial usa otros nombres en 64 comunas, como «COLINA - SANTIAGO»).
+5. ¿Cuáles son los códigos de región que acepta la API, además de `RM`? ¿Olivar (OLIVAR - ALTO y OLIVAR - BAJO en la planilla) tiene cobertura?
 6. ¿Si se cancela un pedido, se devuelve el saldo descontado de la wallet?
 7. ¿Hay webhooks para los cambios de estado o de stock?
 
