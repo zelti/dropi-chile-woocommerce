@@ -68,10 +68,37 @@ final class Publish_Guard {
 			return array();
 		}
 
-		$problems = array();
+		$problems = self::price_problems( $product );
 
-		// Price against cost, per variation for variable products.
-		$items = $product->is_type( 'variable' )
+		if ( ! $product->get_image_id() && ! $product->get_gallery_image_ids() ) {
+			$problems[] = __( 'No tiene fotos.', 'dropi-chile-woocommerce' );
+		}
+
+		$weight = self::weight_kg( $product );
+		if ( null === $weight ) {
+			$problems[] = __( 'No tiene peso.', 'dropi-chile-woocommerce' );
+		} elseif ( $weight > self::MAX_WEIGHT_KG ) {
+			/* translators: 1: weight in kg, 2: maximum weight in kg. */
+			$problems[] = sprintf( __( 'Pesa %1$s kg: las transportadoras de Dropi llevan hasta %2$s kg por paquete.', 'dropi-chile-woocommerce' ), number_format_i18n( $weight, 2 ), number_format_i18n( self::MAX_WEIGHT_KG ) );
+		}
+
+		$categories = array_diff( $product->get_category_ids(), array( (int) get_option( 'default_product_cat' ) ) );
+		if ( ! $categories ) {
+			$problems[] = __( 'Le falta una categoría de la tienda (no sirve «Sin categorizar»).', 'dropi-chile-woocommerce' );
+		}
+
+		return $problems;
+	}
+
+	/**
+	 * Price problems only: a price missing or below the minimum (per variation).
+	 *
+	 * @param WC_Product $product Product.
+	 * @return string[]
+	 */
+	public static function price_problems( WC_Product $product ): array {
+		$problems = array();
+		$items    = $product->is_type( 'variable' )
 			? array_filter( array_map( 'wc_get_product', $product->get_children() ) )
 			: array( $product );
 		foreach ( $items as $item ) {
@@ -94,23 +121,6 @@ final class Publish_Guard {
 					)
 				);
 			}
-		}
-
-		if ( ! $product->get_image_id() && ! $product->get_gallery_image_ids() ) {
-			$problems[] = __( 'No tiene fotos.', 'dropi-chile-woocommerce' );
-		}
-
-		$weight = self::weight_kg( $product );
-		if ( null === $weight ) {
-			$problems[] = __( 'No tiene peso.', 'dropi-chile-woocommerce' );
-		} elseif ( $weight > self::MAX_WEIGHT_KG ) {
-			/* translators: 1: weight in kg, 2: maximum weight in kg. */
-			$problems[] = sprintf( __( 'Pesa %1$s kg: las transportadoras de Dropi llevan hasta %2$s kg por paquete.', 'dropi-chile-woocommerce' ), number_format_i18n( $weight, 2 ), number_format_i18n( self::MAX_WEIGHT_KG ) );
-		}
-
-		$categories = array_diff( $product->get_category_ids(), array( (int) get_option( 'default_product_cat' ) ) );
-		if ( ! $categories ) {
-			$problems[] = __( 'Le falta una categoría de la tienda (no sirve «Sin categorizar»).', 'dropi-chile-woocommerce' );
 		}
 
 		return $problems;
@@ -381,6 +391,10 @@ final class Publish_Guard {
 		if ( ! $costs ) {
 			echo '<span aria-hidden="true">—</span>';
 			return;
+		}
+
+		if ( $product->get_meta( Sync::META_REVIEW ) ) {
+			echo '<strong class="dropi-chile-low">' . esc_html__( 'Revisar', 'dropi-chile-woocommerce' ) . '</strong><br>';
 		}
 
 		$margin = $margins ? min( $margins ) : null;

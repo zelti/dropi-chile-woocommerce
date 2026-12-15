@@ -44,6 +44,12 @@ final class Settings_Screen {
 			}
 		}
 
+		if ( ! empty( $_POST['dropi_chile_sync'] ) ) {
+			Sync::run_now();
+			Admin::notice( 'success', __( 'Se puso en cola la revisión de stock y costo. Termina en unos minutos; los cambios quedan en cada producto y en el correo de avisos.', 'dropi-chile-woocommerce' ) );
+			Admin::redirect( 'settings' );
+		}
+
 		Settings::save( $input );
 
 		// «Probar conexión» is the form's first button, so Enter lands here too: it also saves.
@@ -117,6 +123,19 @@ final class Settings_Screen {
 					</td>
 				</tr>
 			</table>
+
+			<h2><?php esc_html_e( 'Stock y costo', 'dropi-chile-woocommerce' ); ?></h2>
+			<p>
+				<?php esc_html_e( 'Cada hora se revisan en Dropi el stock y el costo de los productos importados. El stock se actualiza solo; el precio de venta nunca cambia solo: si sube el costo, llega un aviso.', 'dropi-chile-woocommerce' ); ?>
+				<?php
+				$next = function_exists( 'as_next_scheduled_action' ) ? as_next_scheduled_action( Sync::HOOK, array(), Sync::GROUP ) : false;
+				if ( is_int( $next ) ) {
+					/* translators: %s: date and time. */
+					echo esc_html( sprintf( __( 'Próxima revisión: %s.', 'dropi-chile-woocommerce' ), wp_date( get_option( 'date_format' ) . ' H:i', $next ) ) );
+				}
+				?>
+			</p>
+			<p><button type="submit" class="button" name="dropi_chile_sync" value="1"><?php esc_html_e( 'Revisar ahora', 'dropi-chile-woocommerce' ); ?></button></p>
 
 			<h2><?php esc_html_e( 'Precios', 'dropi-chile-woocommerce' ); ?></h2>
 			<table class="form-table" role="presentation">

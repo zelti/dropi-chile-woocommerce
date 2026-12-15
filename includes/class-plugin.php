@@ -37,9 +37,11 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-pricing.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-importer.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-publish-guard.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-sync.php';
 
 		Communes::init();
 		Publish_Guard::init();
+		Sync::init();
 
 		if ( is_admin() ) {
 			require_once DROPI_CHILE_DIR . 'includes/class-admin.php';

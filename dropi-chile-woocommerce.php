@@ -39,4 +39,16 @@ add_action(
 
 require_once DROPI_CHILE_DIR . 'includes/class-plugin.php';
 
+// Scheduled stock and cost checks stop with the plugin.
+register_deactivation_hook(
+	__FILE__,
+	static function (): void {
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( 'dropi_chile_sync', array(), 'dropi-chile' );
+			as_unschedule_all_actions( 'dropi_chile_sync_batch', null, 'dropi-chile' );
+			as_unschedule_all_actions( 'dropi_chile_sync_report', array(), 'dropi-chile' );
+		}
+	}
+);
+
 DropiChile\Plugin::init();
