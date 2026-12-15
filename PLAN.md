@@ -183,6 +183,14 @@ Si algo falla, el pedido no se envía, queda la nota «Dropi: no enviado» con e
 
 **Puesta en marcha:** primero el modo «solo registro» con pedidos reales, comparando lo que se habría enviado. Después un pedido de prueba manual. Recién entonces el modo automático.
 
+**Cómo quedó (`class-orders.php`).**
+- Disparador: «Procesando» (contra entrega: después de confirmar por WhatsApp), en segundo plano con Action Scheduler, en los modos «solo registro» y «automático». En «manual» y como reintento: acción «Dropi» en «Acciones del pedido». Una caja «Dropi» en el pedido muestra el estado y el id de Dropi por proveedor.
+- Datos enviados a `orders/myorders` (mismos campos que el plugin oficial): nombre, dirección, `state` (código de región), `city` (nombre en Dropi), teléfono de 9 dígitos, correo, `rate_type` CON/SIN RECAUDO, estado inicial, `products` con `id`, `variation_id`, cantidad y precio unitario (lo que paga el cliente, con IVA y su parte del despacho), `supplier_id`, `shop_order_id`. Las notas del cliente van en `notes` (filtro `dropi_chile_order_notes` para otro campo de notas) y todo el pedido pasa por el filtro `dropi_chile_order_payload`.
+- Crear un pedido nunca se repite solo: si se corta la conexión o Dropi responde 5xx, queda «No se sabe si se creó: revisa en Dropi». Un candado por pedido evita dos envíos simultáneos. Cada id de Dropi se guarda apenas llega.
+- El log guarda el pedido sin datos del cliente (`[cliente]`) y nunca el token.
+- **Prueba real (2026-12-15):** un pedido de prueba (PENDIENTE CONFIRMACION, contra entrega) fue rechazado con «No posee saldo suficiente en la wallet, monto mínimo requerido: 6247.5». Dropi exige saldo para el despacho también en pedidos con recaudo. El plugin lo marcó «Dropi: falta saldo» y avisó por correo. Falta repetir la prueba con saldo para confirmar que el resto de los campos se aceptan.
+- Pendiente del dueño: qué estados de Dropi reflejar en WooCommerce y si se avisa al cliente (fase 5). Por ahora no se envían correos al cliente.
+
 ## Fase 5: seguimiento
 
 Depende de que Dropi entregue los endpoints. Incluiría el número de guía y la transportadora en el pedido y en el correo al cliente, el estado de entrega, las novedades (con aviso, porque hay 72 horas hábiles para resolverlas) y la cancelación desde WooCommerce.

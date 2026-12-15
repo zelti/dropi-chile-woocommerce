@@ -222,4 +222,19 @@ final class Api {
 		}
 		return $product;
 	}
+
+	/**
+	 * Creates an order (orders/myorders). Never repeated automatically: a timeout may still
+	 * have created it.
+	 *
+	 * @param array<string, mixed> $order Order as Dropi expects it.
+	 * @return array<string, mixed>|WP_Error The created order (`objects`).
+	 */
+	public static function create_order( array $order ) {
+		$result = self::request( 'POST', 'orders/myorders', $order, false );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return (array) ( $result['objects'] ?? array() );
+	}
 }

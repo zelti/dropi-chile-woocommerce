@@ -173,7 +173,7 @@ final class Settings_Screen {
 								<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['order_mode'], $value ); ?>><?php echo esc_html( $label ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<p class="description" id="dropi-chile-mode-help"><?php esc_html_e( 'El envío de pedidos todavía no está disponible en esta versión: por ahora ningún modo envía nada.', 'dropi-chile-woocommerce' ); ?></p>
+						<p class="description" id="dropi-chile-mode-help"><?php esc_html_e( 'Un pedido de Dropi por proveedor, solo con los productos de Dropi. Empieza con «Solo registro» y compara las notas de los pedidos con lo que esperas; después prueba un envío manual y recién entonces el automático.', 'dropi-chile-woocommerce' ); ?></p>
 					</td>
 				</tr>
 				<tr>
