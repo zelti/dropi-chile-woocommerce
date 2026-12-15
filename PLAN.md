@@ -65,7 +65,7 @@ Las comunas van en esta fase porque la cobertura y el envío de pedidos dependen
 ### Traductor a Dropi (`class-dropi-map.php`)
 
 - **Región:** código de WooCommerce → código de Dropi (`CL-RM` → `RM`). Solo `RM` está probado; los demás se confirman con Dropi (pregunta 5).
-- **Comuna:** código CUT → nombre en Dropi, en mayúsculas (`13123` → `PROVIDENCIA`). Variantes conocidas: Paihuano → PAIGUANO, La Calera → CALERA, Llay-Llay → LLAILLAY, Marchigüe → MARCHIHUE, Treguaco → TREHUACO, Cholchol → CHOL CHOL, O'Higgins → OHIGGINS, Olivar → por confirmar (OLIVAR ALTO u OLIVAR BAJO).
+- **Comuna:** código CUT → nombre en Dropi, en mayúsculas (`13123` → `PROVIDENCIA`). Variantes conocidas: Paihuano → PAIGUANO, La Calera → CALERA, Llay-Llay → LLAILLAY, Marchigüe → MARCHIHUE, Treguaco → TREHUACO, Cholchol → CHOL CHOL, O'Higgins → OHIGGINS. Olivar (`06111`) aparece en la planilla de Dropi dividida en «OLIVAR - ALTO» y «OLIVAR - BAJO», que son localidades de esa comuna, y las dos figuran sin cobertura: se trata como comuna sin cobertura hasta que Dropi diga otra cosa.
 - El filtro `dropi_chile_commune_map` permite corregir una traducción sin tocar el plugin.
 - Si una comuna no se puede traducir, el pedido no se envía y queda la nota «Dropi: comuna no reconocida».
 
@@ -107,7 +107,7 @@ En la lista de productos hay una columna con el costo en Dropi y el margen real.
 
 - `data/coverage.php` trae la planilla de cobertura de Dropi (transportadora, con y sin recaudo), por código CUT y con la fecha de la planilla. La comuna se obtiene del campo de la fase 1.
 - En el checkout:
-  - Comuna sin cobertura (Juan Fernández, Tirúa, Antártica): no se puede comprar y se muestra un aviso.
+  - Comuna sin cobertura (Juan Fernández, Tirúa, Antártica, Olivar): no se puede comprar y se muestra un aviso.
   - Comuna solo sin recaudo (Isla de Pascua): no se ofrece pago contra entrega.
   - Pedido de más de $150.000: no se ofrece pago contra entrega (es el máximo a cobrar por envío).
   - Paquete de un proveedor de más de 3 kg: aviso y bloqueo.
@@ -147,7 +147,7 @@ Depende de que Dropi entregue los endpoints. Incluiría el número de guía y la
 2. ¿Hay un endpoint para consultar el saldo de la wallet?
 3. ¿Hay endpoints de seguimiento, novedades y cancelación de pedidos?
 4. ¿El costo de despacho varía por región? ¿Cuánto cuesta sin recaudo?
-5. ¿Cuáles son los códigos de región que acepta la API, además de `RM`? ¿Olivar va como OLIVAR ALTO u OLIVAR BAJO?
+5. ¿Cuáles son los códigos de región que acepta la API, además de `RM`? ¿Olivar (OLIVAR - ALTO y OLIVAR - BAJO en la planilla) tiene cobertura?
 6. ¿Si se cancela un pedido, se devuelve el saldo descontado de la wallet?
 7. ¿Hay webhooks para los cambios de estado o de stock?
 
