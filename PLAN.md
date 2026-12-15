@@ -35,6 +35,8 @@ data/
   regions-communes.json          16 regiones y 346 comunas con código CUT (SUBDERE/INE)
   dropi-map.php                  Región WooCommerce → código Dropi; CUT → nombre en Dropi
   coverage.php                   Cobertura por CUT y transportadora (fase 3)
+tools/
+  check-data.php                 Compara data/ con la tabla CUT y la planilla de Dropi (solo desarrollo)
 ```
 
 Datos guardados en cada producto importado (metadatos con prefijo `_dropi_chile_`): id de Dropi, id de variación, id de proveedor, id de bodega, costo, peso, fecha de la última sincronización.
@@ -62,6 +64,7 @@ Las comunas van en esta fase porque la cobertura y el envío de pedidos dependen
 - No reemplaza las regiones de WooCommerce. El plugin oficial sí lo hace, con códigos propios.
 - Si se desactiva en los ajustes (o si otro plugin ya agrega un campo de comuna, detectado con un filtro), el traductor reconoce la comuna desde el texto de «Ciudad»: mayúsculas, sin tildes, sin apóstrofos ni guiones, comparado con los nombres oficiales y los de Dropi.
 - Fuente de la lista: Código Único Territorial (CUT) de SUBDERE/INE, con la fecha de consulta en el archivo.
+- La lista no se actualiza sola. Las comunas cambian muy pocas veces y por ley (la última vez en 2018, con la región de Ñuble), y una comuna nueva también necesita su nombre en Dropi y su cobertura, que ninguna fuente pública trae. `tools/check-data.php` compara `data/` con la tabla CUT vigente y con la planilla de cobertura de Dropi y lista las diferencias. Se corre antes de cada versión del plugin y cuando Dropi entrega una planilla nueva; los cambios llegan a las tiendas con la actualización del plugin. Si un código CUT cambia, los pedidos antiguos se leen con una tabla de equivalencias.
 
 ### Traductor a Dropi (`class-dropi-map.php`)
 

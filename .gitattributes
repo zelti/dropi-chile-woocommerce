@@ -2,3 +2,4 @@
 /.gitignore export-ignore
 /phpcs.xml.dist export-ignore
 /PLAN.md export-ignore
+/tools export-ignore
