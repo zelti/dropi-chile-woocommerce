@@ -199,7 +199,7 @@ final class Communes_Screen {
 	 * Small styles for the table.
 	 */
 	public static function styles(): void {
-		wp_enqueue_style( 'dropi-chile-admin', DROPI_CHILE_URL . 'assets/css/admin.css', array(), DROPI_CHILE_VERSION );
+		wp_enqueue_style( 'dropi-chile-admin', DROPI_CHILE_URL . 'assets/css/admin.css', array(), DROPI_CHILE_VERSION . '.' . filemtime( DROPI_CHILE_DIR . 'assets/css/admin.css' ) );
 	}
 
 	/**
