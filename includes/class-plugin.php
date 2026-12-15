@@ -1,0 +1,36 @@
+<?php
+/**
+ * Plugin bootstrap.
+ *
+ * @package DropiChile
+ */
+
+namespace DropiChile;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Loads the modules once WooCommerce is available.
+ */
+final class Plugin {
+
+	/**
+	 * Hooks.
+	 */
+	public static function init(): void {
+		add_action( 'plugins_loaded', array( __CLASS__, 'load' ) );
+	}
+
+	/**
+	 * Loads the modules. Without WooCommerce the plugin does nothing.
+	 */
+	public static function load(): void {
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			return;
+		}
+
+		require_once DROPI_CHILE_DIR . 'includes/class-communes.php';
+
+		Communes::init();
+	}
+}

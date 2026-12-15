@@ -35,3 +35,7 @@ add_action(
 		}
 	}
 );
+
+require_once DROPI_CHILE_DIR . 'includes/class-plugin.php';
+
+DropiChile\Plugin::init();
