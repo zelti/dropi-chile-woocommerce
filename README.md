@@ -14,6 +14,8 @@ Integración **no oficial** de WooCommerce con [Dropi Chile](https://app.dropi.c
 | 4 | Envío de pedidos confirmados a Dropi, con o sin recaudo, con aviso por correo si falla y opción de reintentar. |
 | 5 | Seguimiento (guía, estado, novedades) y cancelaciones, si Dropi entrega esos endpoints. |
 
+El detalle de cada fase está en [PLAN.md](PLAN.md).
+
 ## Configuración del token
 
 El token se crea en Dropi, en **Mis integraciones**, al registrar la tienda con su dominio. Se carga de una de estas dos formas:
