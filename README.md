@@ -1,0 +1,39 @@
+# Dropi Chile para WooCommerce
+
+Integración **no oficial** de WooCommerce con [Dropi Chile](https://app.dropi.cl). No está hecha ni respaldada por Dropi.
+
+> **Estado: en desarrollo.** Todavía no se puede usar en una tienda real.
+
+## Qué hará
+
+| Fase | Función |
+| --- | --- |
+| 1 | Conexión con el token de integración. Búsqueda en el catálogo de Dropi e importación con todas las fotos, la descripción original y el SKU, como borrador y en la categoría que elijas. |
+| 2 | Stock actualizado cada hora y aviso cuando cambia el costo en Dropi. El precio de venta nunca se cambia solo. |
+| 3 | Cobertura por comuna: no ofrece despacho donde no hay cobertura ni pago contra entrega donde no se puede cobrar o sobre el máximo por envío. |
+| 4 | Envío de pedidos confirmados a Dropi, con o sin recaudo, con aviso por correo si falla y opción de reintentar. |
+| 5 | Seguimiento (guía, estado, novedades) y cancelaciones, si Dropi entrega esos endpoints. |
+
+## Configuración del token
+
+El token se crea en Dropi, en **Mis integraciones**, al registrar la tienda con su dominio. Se carga de una de estas dos formas:
+
+- **En el admin:** WooCommerce > Dropi Chile. Se guarda cifrado con las claves de `wp-config.php` y no se vuelve a mostrar completo.
+- **En `wp-config.php`**, para quien administra el servidor (tiene prioridad sobre el admin):
+
+  ```php
+  define( 'DROPI_CHILE_TOKEN', 'tu-token' );
+  ```
+
+## Requisitos
+
+- WordPress 6.5 o superior, WooCommerce 8.5 o superior, PHP 8.1 o superior.
+- Compatible con las tablas de pedidos de WooCommerce (HPOS) y con el carrito y checkout por bloques.
+
+## Diferencias con el plugin oficial
+
+El plugin oficial de Dropi (`wc-dropi-integration`) tiene problemas conocidos: importa las fotos vacías, no actualiza el stock, no declara compatibilidad con HPOS, reemplaza las regiones del checkout y llama a la API sin verificar el certificado SSL. Este plugin parte de cero para resolverlos. No conviene tener los dos activos a la vez.
+
+## Licencia
+
+GPL-2.0-or-later. Ver [LICENSE](LICENSE).
