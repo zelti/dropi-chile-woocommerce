@@ -36,8 +36,10 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-dropi-map.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-pricing.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-importer.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-publish-guard.php';
 
 		Communes::init();
+		Publish_Guard::init();
 
 		if ( is_admin() ) {
 			require_once DROPI_CHILE_DIR . 'includes/class-admin.php';
