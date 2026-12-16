@@ -24,6 +24,11 @@ defined( 'ABSPATH' ) || exit;
 final class Shipping_Packages {
 
 	/**
+	 * Bumped when the rates change shape, so carts in progress are priced again.
+	 */
+	const RATES = 2;
+
+	/**
 	 * Hooks.
 	 */
 	public static function init(): void {
@@ -63,6 +68,8 @@ final class Shipping_Packages {
 						'dropi_chile_key'    => $key,
 						'dropi_chile_dropi'  => $source['dropi'],
 						'dropi_chile_origin' => $source['origin'],
+						// Part of WooCommerce's cache key: rates are worked out again after an update.
+						'dropi_chile_rates'  => DROPI_CHILE_VERSION . '.' . self::RATES,
 					)
 				);
 			}

@@ -262,11 +262,14 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 - **Cuarta prueba (pedidos 9150000 y 9150001, cancelados por la API con el saldo devuelto):** `distributionCompany` 6 → **WIILOG** $6.426; 5 → **STARKEN** $6.590,1. Las cuatro transportadoras se eligen con ese campo (1 Blue es la que usa Dropi sin él). Starken cotizó $6.578 con valor declarado $40.000 y cobró $6.590 con el pedido de $40.990: su precio depende del valor, así que la cotización debe usar el total real del paquete.
 - **Cancelar por la API funciona:** `PUT orders/myorders/{id}` con `{"status": "CANCELADO"}` respondió «La orden se ha actualizado con exito!»; el pedido 9149880 quedó CANCELADO y la wallet recibió la ENTRADA de $6.247,5. El plugin oficial no lo usa. Sirve para pruebas (crear, leer, cancelar) y para una función futura: cancelar en Dropi cuando se cancela el pedido en WooCommerce, mientras Dropi no lo haya despachado.
 
-**Planificado: elegir transportadora** (lo pidió el dueño; se ve antes de construirlo).
-- En cada envío de Dropi, en vez de una sola tarifa, una por transportadora que llegue a la comuna: «Veloces $5.712 · Blue Express $6.248 · Starken $6.340», con las reglas de la zona aplicadas a cada una. La cotización ya devuelve todas (`objects[]` con `transportadora`); hoy se usa la más barata.
-- La elegida se guarda en el pedido (meta de la línea de envío) y se muestra en el admin.
-- Falta saber si Dropi la respeta: el plugin oficial crea la orden con `calculate_costs_and_shiping: true` y sin transportadora, y la API no documenta un campo para elegirla. Preguntar al bot de Dropi por el campo de `orders/myorders` (por ejemplo `distribution_company_id`, ids de `distribution_companies`: 1 Blue, 2 Veloces, 5 Starken, 6 Wiilog) y probarlo con el primer pedido real. Sin ese campo, elegir transportadora en la tienda no sirve: Dropi tomaría otra.
-- Datos para mostrar: entregas en Blue 2 intentos, las demás 3; Wiilog sin tarjeta al recibir; recaudo máximo por transportadora (ya en `data/coverage.php`).
+**Elegir transportadora (hecho, 2026-12-16).**
+- La cotización guarda todas las transportadoras (`transportadora_id`), no solo la más barata. Se descartan las que no llegan a la comuna de esa forma según la planilla de cobertura (con o sin recaudo, `Coverage::carriers()`; `data/coverage.php` trae ahora el id de Dropi de cada columna) y, con pago al recibir, las que no pueden recaudar el paquete más el envío (límite de la planilla y `max_cod_amount` de Dropi). El valor declarado es exacto (Starken cambia con él). El recargo por kilo usa el peso de convenio de cada transportadora.
+- «Envío Dropi», ajuste «Transportadora» por zona: «El cliente elige» (por defecto) o «Siempre la más barata». Con «Envío por bodega», cada envío de Dropi muestra una opción por transportadora, la más barata marcada; Wiilog avisa «al recibir, solo efectivo o transferencia». Con envío gratis queda una sola (la más barata).
+- La tarifa guarda `_dropi_chile_carriers` (clave de bodega → id) y «Transportadora» visible en el pedido. `Orders::build()` manda `distributionCompany: {id}` en el pedido de cada proveedor; sin él Dropi usaría Blue.
+- La calculadora de la ficha dice «desde $X, según la transportadora que elijas al pagar».
+- Las tarifas en curso se recalculan tras una actualización (`dropi_chile_rates` en el paquete, parte de la clave de caché de WooCommerce).
+
+**Cancelar en Dropi (hecho).** Al pasar un pedido a «Cancelado», cada pedido de Dropi que siga en PENDIENTE CONFIRMACION se cancela allá (`Api::cancel_order`) y el envío vuelve a la wallet. En cualquier otro estado solo queda una nota para revisarlo en el panel: qué hacer con los que ya se confirmaron está por decidir.
 
 **Pendiente:** descuento al pagar en línea (el checkout por bloques no recalcula el envío al cambiar el medio de pago); tarifa real de refacturación por kilo (preguntar a Dropi); usar la cotización en el margen en vez del despacho fijo.
 

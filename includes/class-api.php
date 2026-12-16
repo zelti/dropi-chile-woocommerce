@@ -276,4 +276,15 @@ final class Api {
 		}
 		return (array) ( $result['objects'] ?? array() );
 	}
+
+	/**
+	 * Cancels an order in Dropi (`PUT orders/myorders/{id}` with status CANCELADO; tried on
+	 * 2026-12-16: the wallet gets the shipping back).
+	 *
+	 * @param int $id Dropi order id.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public static function cancel_order( int $id ) {
+		return self::request( 'PUT', 'orders/myorders/' . $id, array( 'status' => 'CANCELADO' ), false );
+	}
 }

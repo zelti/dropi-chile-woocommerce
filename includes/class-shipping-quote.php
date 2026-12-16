@@ -21,7 +21,9 @@ defined( 'ABSPATH' ) || exit;
  *   charge, however many products come from it.
  * - Dropi packages are quoted with `orders/cotizaEnvioTransportadoraV2` (integration API,
  *   2026-12-16): Dropi finds the origin from the products and quotes each carrier that
- *   reaches the commune; the cheapest is used, as Dropi picks it when the order is created.
+ *   reaches the commune. The cheapest is the default; the customer may choose another
+ *   (Shipping_Method), and the order tells Dropi which (`distributionCompany`): without it
+ *   Dropi would use Blue Express, whatever was quoted.
  *   The destination is Dropi's city id, from `trajectory/bycity` per region. The quote does
  *   not change with weight (excess is billed later), only with the commune, the value
  *   (Starken) and payment on delivery (about $1.700 more).
@@ -38,6 +40,11 @@ final class Shipping_Quote {
 	const TTL        = 12 * HOUR_IN_SECONDS;
 	const ERROR_TTL  = 10 * MINUTE_IN_SECONDS;
 	const TIMEOUT    = 8;
+
+	/**
+	 * Rate and shipping line meta: package key => Dropi carrier id (JSON).
+	 */
+	const META_CARRIERS = '_dropi_chile_carriers';
 
 	/**
 	 * Dropi's region ids (`department`), by WooCommerce state code.
@@ -113,11 +120,14 @@ final class Shipping_Quote {
 	/**
 	 * Price of shipping some products to a commune.
 	 *
+	 * Dropi packages carry every carrier that can take them (`options`, cheapest first) and
+	 * the cheapest as `carrier`: the total uses it, the shipping method can offer the others.
+	 *
 	 * @param array<int, array{product: WC_Product, qty: int, value: float}> $items    Products, units and their value (with taxes).
 	 * @param string                                                         $cut      CUT code of the commune.
 	 * @param array<string, mixed>                                           $rules    Store rules (see rules()).
 	 * @param float                                                          $subtotal Order value, for free shipping.
-	 * @return array{total: int, free: bool, estimated: bool, packages: array<int, array{origin: string, cost: int, paid: int, estimated: bool}>}
+	 * @return array{total: int, free: bool, estimated: bool, packages: array<int, array{key: string, origin: string, dropi: bool, cost: int, paid: int, estimated: bool, carrier: int, options: array<int, array{name: string, cost: int, paid: int}>}>}
 	 */
 	public static function price( array $items, string $cut, array $rules, float $subtotal ): array {
 		$rules  = self::rules( $rules );
@@ -129,30 +139,51 @@ final class Shipping_Quote {
 			'estimated' => false,
 			'packages'  => array(),
 		);
+		$charge = static function ( int $cost, float $kg, float $limit ) use ( $rules, $free ): array {
+			if ( $rules['per_kg'] && $limit > 0 && $kg > $limit ) {
+				$cost += (int) ceil( $kg - $limit ) * $rules['per_kg'];
+			}
+			return array( $cost, $free ? 0 : max( 0, $cost - $rules['subsidy'] ) );
+		};
 
-		foreach ( self::group( $items ) as $package ) {
+		foreach ( self::group( $items ) as $key => $package ) {
 			$estimated = false;
+			$options   = array();
+			$carrier   = 0;
 			if ( $package['dropi'] ) {
-				$cost = self::dropi( $package['lines'], $cut, $rules['cod'], $package['kg'], $package['value'] );
-				if ( is_wp_error( $cost ) ) {
-					$cost      = $rules['fallback'];
-					$estimated = true;
+				$quoted = self::dropi_options( $package['lines'], $cut, $rules['cod'], $package['kg'], $package['value'] );
+				if ( is_wp_error( $quoted ) ) {
+					list( $cost, $paid ) = $charge( $rules['fallback'], $package['kg'], $max_kg );
+					$estimated           = true;
+				} else {
+					foreach ( $quoted as $id => $option ) {
+						list( $option_cost, $option_paid ) = $charge( $option['price'], $package['kg'], $option['max_kg'] > 0 ? $option['max_kg'] : $max_kg );
+						$options[ $id ]                    = array(
+							'name' => $option['name'],
+							'cost' => $option_cost,
+							'paid' => $option_paid,
+						);
+					}
+					uasort( $options, static fn( $a, $b ) => $a['cost'] <=> $b['cost'] );
+					$carrier = (int) array_key_first( $options );
+					$cost    = $options[ $carrier ]['cost'];
+					$paid    = $options[ $carrier ]['paid'];
 				}
 			} else {
-				$cost = null !== $package['cost'] ? $package['cost'] : $rules['store_cost'];
+				list( $cost, $paid ) = $charge( null !== $package['cost'] ? $package['cost'] : $rules['store_cost'], $package['kg'], $max_kg );
 			}
-			if ( $rules['per_kg'] && $package['kg'] > $max_kg ) {
-				$cost += (int) ceil( $package['kg'] - $max_kg ) * $rules['per_kg'];
-			}
-			$paid = $free ? 0 : max( 0, (int) $cost - $rules['subsidy'] );
 
 			$result['total']     += $paid;
 			$result['estimated']  = $result['estimated'] || $estimated;
 			$result['packages'][] = array(
+				'key'       => (string) $key,
 				'origin'    => $package['origin'],
+				'dropi'     => $package['dropi'],
 				'cost'      => (int) $cost,
-				'paid'      => $paid,
+				'paid'      => (int) $paid,
 				'estimated' => $estimated,
+				'carrier'   => $carrier,
+				'options'   => $options,
 			);
 		}
 
@@ -251,6 +282,26 @@ final class Shipping_Quote {
 	 * @return int|WP_Error
 	 */
 	public static function dropi( array $lines, string $cut, bool $cod, float $kg, float $value ) {
+		$options = self::dropi_options( $lines, $cut, $cod, $kg, $value );
+		return is_wp_error( $options ) ? $options : min( array_column( $options, 'price' ) );
+	}
+
+	/**
+	 * Every carrier that can take one package, by Dropi id: name, price and agreed weight.
+	 *
+	 * Dropi quotes each carrier (`transportadora_id`, the `distributionCompany` of the order).
+	 * Left out: carriers that do not deliver to the commune that way in Dropi's coverage table
+	 * (Coverage), and with payment on delivery those whose limit to collect is below what the
+	 * customer pays. The value is exact: Starken's price follows it.
+	 *
+	 * @param array<int, array<string, mixed>> $lines Products in Dropi's format.
+	 * @param string                           $cut   CUT code of the commune.
+	 * @param bool                             $cod   Payment on delivery.
+	 * @param float                            $kg    Weight in kg.
+	 * @param float                            $value Value of the package (CLP).
+	 * @return array<int, array{name: string, price: int, max_kg: float}>|WP_Error
+	 */
+	public static function dropi_options( array $lines, string $cut, bool $cod, float $kg, float $value ) {
 		$city = self::city_id( $cut );
 		if ( ! $city ) {
 			return new WP_Error( 'dropi_chile_quote_city', __( 'Dropi no tiene esta comuna para cotizar.', 'dropi-chile-woocommerce' ) );
@@ -259,8 +310,7 @@ final class Shipping_Quote {
 			return new WP_Error( 'dropi_chile_quote_empty', __( 'No hay productos de Dropi que cotizar.', 'dropi-chile-woocommerce' ) );
 		}
 		usort( $lines, static fn( $a, $b ) => array( $a['id'], (int) $a['variation_id'] ) <=> array( $b['id'], (int) $b['variation_id'] ) );
-		// The value only moves Starken's price a little: steps of $10.000 keep the cache useful.
-		$value = (int) ( ceil( max( 1.0, $value ) / 10000 ) * 10000 );
+		$value = (int) ceil( max( 1.0, $value ) );
 		$body  = array(
 			'products'       => $lines,
 			'ciudad_destino' => array( 'id' => $city ),
@@ -269,38 +319,72 @@ final class Shipping_Quote {
 			'valorDeclarado' => $value,
 			'amount'         => $value,
 		);
-		$key   = 'dropi_chile_q_' . md5( (string) wp_json_encode( $body ) );
+		$key   = 'dropi_chile_q2_' . md5( (string) wp_json_encode( $body ) );
 		$saved = get_transient( $key );
-		if ( is_array( $saved ) ) {
-			return isset( $saved['price'] ) ? (int) $saved['price'] : new WP_Error( 'dropi_chile_quote', (string) ( $saved['error'] ?? '' ) );
+		if ( is_array( $saved ) && isset( $saved['carriers'] ) ) {
+			$quoted = (array) $saved['carriers'];
+		} elseif ( is_array( $saved ) ) {
+			return new WP_Error( 'dropi_chile_quote', (string) ( $saved['error'] ?? '' ) );
+		} else {
+			$response = Api::request( 'POST', 'orders/cotizaEnvioTransportadoraV2', $body, false, self::TIMEOUT );
+			$quoted   = is_wp_error( $response ) ? $response : self::carriers_of( $response );
+			if ( is_wp_error( $quoted ) ) {
+				set_transient( $key, array( 'error' => $quoted->get_error_message() ), self::ERROR_TTL );
+				return $quoted;
+			}
+			set_transient( $key, array( 'carriers' => $quoted ), self::TTL );
 		}
 
-		$response = Api::request( 'POST', 'orders/cotizaEnvioTransportadoraV2', $body, false, self::TIMEOUT );
-		$price    = is_wp_error( $response ) ? $response : self::cheapest( $response );
-		if ( is_wp_error( $price ) ) {
-			set_transient( $key, array( 'error' => $price->get_error_message() ), self::ERROR_TTL );
-			return $price;
+		$coverage = Coverage::carriers( $cut, $cod );
+		$options  = array();
+		foreach ( $quoted as $id => $carrier ) {
+			$id    = (int) $id;
+			$known = $coverage[ $id ] ?? null;
+			if ( $coverage && ! $known ) {
+				continue; // The spreadsheet says it does not deliver there that way.
+			}
+			$limit = array_filter( array( (int) ( $known['cod_max'] ?? 0 ), (int) $carrier['cod_max'] ) );
+			if ( $cod && $limit && $value + (int) $carrier['price'] > min( $limit ) ) {
+				continue; // It cannot collect that much.
+			}
+			$options[ $id ] = array(
+				'name'   => $known ? $known['name'] : (string) $carrier['name'],
+				'price'  => (int) $carrier['price'],
+				'max_kg' => $known ? (float) $known['max_kg'] : 0.0,
+			);
 		}
-		set_transient( $key, array( 'price' => $price ), self::TTL );
-		return $price;
+		if ( ! $options ) {
+			return new WP_Error( 'dropi_chile_quote_none', __( 'Ninguna transportadora de Dropi puede llevar este envío.', 'dropi-chile-woocommerce' ) );
+		}
+		uasort( $options, static fn( $a, $b ) => $a['price'] <=> $b['price'] );
+		return $options;
 	}
 
 	/**
-	 * Cheapest carrier of a quote.
+	 * Carriers of a quote, by Dropi id.
 	 *
 	 * @param array<string, mixed> $response Decoded quote.
-	 * @return int|WP_Error
+	 * @return array<int, array{name: string, price: int, cod_max: int}>|WP_Error
 	 */
-	private static function cheapest( array $response ) {
-		$prices = array();
+	private static function carriers_of( array $response ) {
+		$carriers = array();
 		foreach ( (array) ( $response['objects'] ?? array() ) as $carrier ) {
-			$price = is_array( $carrier ) && is_array( $carrier['objects'] ?? null ) ? ( $carrier['objects']['precioEnvio'] ?? null ) : null;
-			if ( is_numeric( $price ) && (float) $price > 0 ) {
-				$prices[] = (int) ceil( (float) $price );
+			if ( ! is_array( $carrier ) ) {
+				continue;
 			}
+			$price = is_array( $carrier['objects'] ?? null ) ? ( $carrier['objects']['precioEnvio'] ?? null ) : null;
+			$id    = (int) ( $carrier['transportadora_id'] ?? ( $carrier['distributionCompany']['id'] ?? 0 ) );
+			if ( $id <= 0 || ! is_numeric( $price ) || (float) $price <= 0 ) {
+				continue;
+			}
+			$carriers[ $id ] = array(
+				'name'    => ucwords( strtolower( (string) ( $carrier['transportadora'] ?? $id ) ) ),
+				'price'   => (int) ceil( (float) $price ),
+				'cod_max' => (int) ( $carrier['distributionCompany']['max_cod_amount'] ?? 0 ),
+			);
 		}
-		return $prices
-			? min( $prices )
+		return $carriers
+			? $carriers
 			: new WP_Error( 'dropi_chile_quote_none', __( 'Ninguna transportadora de Dropi cotizó este envío.', 'dropi-chile-woocommerce' ) );
 	}
 

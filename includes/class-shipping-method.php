@@ -22,6 +22,11 @@ class Shipping_Method extends WC_Shipping_Method {
 	const ID = 'dropi_chile';
 
 	/**
+	 * Wiilog's id in Dropi: it takes no cards on delivery.
+	 */
+	const WIILOG = 6;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param int $instance_id Instance id.
@@ -89,6 +94,17 @@ class Shipping_Method extends WC_Shipping_Method {
 				'description' => __( 'El envío se calcula antes de elegir cómo pagar. Con pago al recibir Dropi cobra unos $1.700 más.', 'dropi-chile-woocommerce' ),
 				'desc_tip'    => true,
 			),
+			'carriers'   => array(
+				'title'       => __( 'Transportadora', 'dropi-chile-woocommerce' ),
+				'type'        => 'select',
+				'default'     => 'choose',
+				'options'     => array(
+					'choose'   => __( 'El cliente elige (la más barata viene marcada)', 'dropi-chile-woocommerce' ),
+					'cheapest' => __( 'Siempre la más barata', 'dropi-chile-woocommerce' ),
+				),
+				'description' => __( 'Con «Envío por bodega» activo, cada envío de Dropi muestra una opción por transportadora que llega a la comuna. La elegida se manda a Dropi con el pedido.', 'dropi-chile-woocommerce' ),
+				'desc_tip'    => true,
+			),
 			'fallback'   => array(
 				'title'             => __( 'Si Dropi no responde', 'dropi-chile-woocommerce' ),
 				'type'              => 'number',
@@ -131,6 +147,7 @@ class Shipping_Method extends WC_Shipping_Method {
 			'fallback'   => absint( $this->get_option( 'fallback' ) ),
 			'store_cost' => absint( $this->get_option( 'store_cost' ) ),
 			'cod'        => 'online' !== $this->get_option( 'cod' ),
+			'choose'     => 'cheapest' !== $this->get_option( 'carriers' ),
 		);
 	}
 
@@ -174,6 +191,32 @@ class Shipping_Method extends WC_Shipping_Method {
 			$meta[ __( 'Paquetes', 'dropi-chile-woocommerce' ) ] = (string) count( $price['packages'] );
 		}
 
+		// One package of Dropi (one shipment per warehouse): one rate per carrier.
+		$only = 1 === count( $price['packages'] ) ? $price['packages'][0] : null;
+		if ( $only && $only['dropi'] && count( $only['options'] ) > 1 && $this->rules()['choose'] && ! $price['free'] && isset( $package['dropi_chile_key'] ) ) {
+			foreach ( $only['options'] as $carrier => $option ) {
+				$this->add_rate(
+					array(
+						'id'        => $this->get_rate_id( (string) $carrier ),
+						'label'     => $this->carrier_label( (int) $carrier, $option['name'] ),
+						'cost'      => $option['paid'],
+						'taxes'     => false,
+						'package'   => $package,
+						'meta_data' => $meta + self::carrier_meta( array( $only['key'] => (int) $carrier ), $option['name'] ),
+					)
+				);
+			}
+			return;
+		}
+
+		$chosen = array();
+		$names  = array();
+		foreach ( $price['packages'] as $one ) {
+			if ( $one['carrier'] ) {
+				$chosen[ $one['key'] ] = (int) $one['carrier'];
+				$names[]               = $one['options'][ $one['carrier'] ]['name'];
+			}
+		}
 		$this->add_rate(
 			array(
 				'id'        => $this->get_rate_id(),
@@ -181,8 +224,40 @@ class Shipping_Method extends WC_Shipping_Method {
 				'cost'      => $price['total'],
 				'taxes'     => false, // Prices include VAT; WooCommerce would add 19 % on top.
 				'package'   => $package,
-				'meta_data' => $meta,
+				'meta_data' => $meta + self::carrier_meta( $chosen, implode( ', ', array_unique( $names ) ) ),
 			)
+		);
+	}
+
+	/**
+	 * Name of a carrier's rate, with what the customer should know.
+	 *
+	 * @param int    $carrier Dropi id.
+	 * @param string $name    Name.
+	 */
+	private function carrier_label( int $carrier, string $name ): string {
+		if ( self::WIILOG === $carrier && $this->rules()['cod'] ) {
+			/* translators: %s: carrier. */
+			return sprintf( __( '%s (al recibir, solo efectivo o transferencia)', 'dropi-chile-woocommerce' ), $name );
+		}
+		return $name;
+	}
+
+	/**
+	 * Rate meta: the carrier of each warehouse (hidden, read when the order goes to Dropi)
+	 * and its name for the order screen.
+	 *
+	 * @param array<string, int> $chosen Package key => Dropi carrier id.
+	 * @param string             $names  Names.
+	 * @return array<string, string>
+	 */
+	private static function carrier_meta( array $chosen, string $names ): array {
+		if ( ! $chosen ) {
+			return array();
+		}
+		return array(
+			Shipping_Quote::META_CARRIERS => (string) wp_json_encode( $chosen ),
+			__( 'Transportadora', 'dropi-chile-woocommerce' ) => $names,
 		);
 	}
 }

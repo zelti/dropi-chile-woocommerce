@@ -113,6 +113,52 @@ final class Coverage {
 	}
 
 	/**
+	 * Name of a carrier by its Dropi id («Blue Express»), or the id when unknown.
+	 *
+	 * @param int $id Dropi id.
+	 */
+	public static function carrier_name( int $id ): string {
+		foreach ( self::data()['carriers'] as $carrier ) {
+			if ( (int) ( $carrier['dropi_id'] ?? 0 ) === $id ) {
+				return (string) $carrier['name'];
+			}
+		}
+		return (string) $id;
+	}
+
+	/**
+	 * Carriers that deliver to a commune, by their Dropi id: name, most they collect on
+	 * delivery and agreed weight. Empty when the commune is not in the table (then nothing is
+	 * filtered out).
+	 *
+	 * @param string $cut CUT code.
+	 * @param bool   $cod Collecting on delivery.
+	 * @return array<int, array{name: string, cod_max: int, max_kg: float}>
+	 */
+	public static function carriers( string $cut, bool $cod ): array {
+		$data = self::data();
+		$code = (string) ( $data['communes'][ $cut ] ?? '' );
+		if ( '' === $code ) {
+			return array();
+		}
+		$result   = array();
+		$position = 0;
+		foreach ( $data['carriers'] as $carrier ) {
+			$serves   = '1' === substr( $code, $position + ( $cod ? 0 : 1 ), 1 );
+			$position = $position + 2;
+			$id       = (int) ( $carrier['dropi_id'] ?? 0 );
+			if ( $serves && $id > 0 ) {
+				$result[ $id ] = array(
+					'name'    => (string) ( $carrier['name'] ?? '' ),
+					'cod_max' => (int) ( $carrier['cod_max'] ?? 0 ),
+					'max_kg'  => (float) ( $carrier['max_kg'] ?? 0 ),
+				);
+			}
+		}
+		return $result;
+	}
+
+	/**
 	 * Weight (kg) a package to a commune can have at the agreed rate: the heaviest the carriers
 	 * there take (3 kg; 10 kg with Wiilog in Santiago). It is not a limit: every carrier takes
 	 * heavier packages and bills the excess afterwards («refacturación»), to the store.

@@ -37,24 +37,28 @@ require_once __DIR__ . '/xlsx.php';
 const CARRIERS = array(
 	1 => array(
 		'name'     => 'Blue Express',
+		'dropi_id' => 1,
 		'cod_max'  => 150000,
 		'max_kg'   => 3,
 		'national' => true,
 	),
 	2 => array(
 		'name'     => 'Starken',
+		'dropi_id' => 5,
 		'cod_max'  => 150000,
 		'max_kg'   => 3,
 		'national' => true,
 	),
 	3 => array(
 		'name'     => 'Veloces',
+		'dropi_id' => 2,
 		'cod_max'  => 100000,
 		'max_kg'   => 3,
 		'national' => false,
 	),
 	4 => array(
 		'name'     => 'Wiilog',
+		'dropi_id' => 6,
 		'cod_max'  => 150000,
 		'max_kg'   => 10,
 		'national' => false,
@@ -135,9 +139,10 @@ function build( array $args ): void {
 	$carriers = array();
 	foreach ( CARRIERS as $number => $carrier ) {
 		$carriers[] = sprintf(
-			"\t\t%d => array(\n\t\t\t'name'     => '%s',\n\t\t\t'cod_max'  => %d,\n\t\t\t'max_kg'   => %d,\n\t\t\t'national' => %s,\n\t\t),",
+			"\t\t%d => array(\n\t\t\t'name'     => '%s',\n\t\t\t'dropi_id' => %d,\n\t\t\t'cod_max'  => %d,\n\t\t\t'max_kg'   => %d,\n\t\t\t'national' => %s,\n\t\t),",
 			$number,
 			$carrier['name'],
+			$carrier['dropi_id'],
 			$carrier['cod_max'],
 			$carrier['max_kg'],
 			$carrier['national'] ? 'true' : 'false'

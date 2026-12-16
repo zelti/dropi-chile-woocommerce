@@ -53,6 +53,7 @@ final class Orders {
 		add_action( 'woocommerce_order_status_processing', array( __CLASS__, 'on_processing' ) );
 		add_action( 'woocommerce_order_status_processing', array( __CLASS__, 'weight_note' ), 5 );
 		add_action( self::HOOK, array( __CLASS__, 'run' ) );
+		add_action( 'woocommerce_order_status_cancelled', array( __CLASS__, 'on_cancelled' ) );
 
 		if ( is_admin() ) {
 			add_filter( 'woocommerce_order_actions', array( __CLASS__, 'order_actions' ), 10, 2 );
@@ -84,6 +85,57 @@ final class Orders {
 		} else {
 			self::run( (int) $order_id );
 		}
+	}
+
+	/**
+	 * «Cancelado»: cancels in Dropi the orders that still wait for confirmation there
+	 * (PENDIENTE CONFIRMACION), so the wallet gets the shipping back. Any other state is left
+	 * alone with a note: the supplier may already be preparing it.
+	 *
+	 * @param int $order_id Order id.
+	 */
+	public static function on_cancelled( $order_id ): void {
+		$order = wc_get_order( $order_id );
+		if ( ! $order instanceof WC_Order ) {
+			return;
+		}
+		$sent = (array) $order->get_meta( self::META_SENT );
+		foreach ( $sent as $supplier => $entry ) {
+			$dropi_id = (int) ( $entry['id'] ?? 0 );
+			if ( $dropi_id <= 0 || 'CANCELADO' === ( $entry['status'] ?? '' ) ) {
+				continue;
+			}
+			$current = Api::request( 'GET', 'orders/myorders/' . $dropi_id );
+			$status  = is_wp_error( $current ) ? '' : (string) ( $current['objects']['status'] ?? '' );
+			if ( 'CANCELADO' === $status ) {
+				$sent[ $supplier ]['status'] = 'CANCELADO';
+				/* translators: %d: Dropi order id. */
+				$order->add_order_note( sprintf( __( 'Dropi: el pedido #%d ya estaba cancelado allá.', 'dropi-chile-woocommerce' ), $dropi_id ) );
+				continue;
+			}
+			if ( 'PENDIENTE CONFIRMACION' !== $status ) {
+				$order->add_order_note(
+					'' === $status
+						/* translators: %d: Dropi order id. */
+						? sprintf( __( 'Dropi: no se pudo revisar el pedido #%d para cancelarlo. Cancélalo en el panel de Dropi si corresponde.', 'dropi-chile-woocommerce' ), $dropi_id )
+						/* translators: 1: Dropi order id, 2: its status in Dropi. */
+						: sprintf( __( 'Dropi: el pedido #%1$d está en «%2$s», no se canceló allá. Revísalo en el panel de Dropi.', 'dropi-chile-woocommerce' ), $dropi_id, $status )
+				);
+				continue;
+			}
+			$result = Api::cancel_order( $dropi_id );
+			if ( is_wp_error( $result ) ) {
+				/* translators: 1: Dropi order id, 2: error. */
+				$order->add_order_note( sprintf( __( 'Dropi: no se pudo cancelar el pedido #%1$d (%2$s). Cancélalo en el panel de Dropi.', 'dropi-chile-woocommerce' ), $dropi_id, $result->get_error_message() ) );
+				continue;
+			}
+			$sent[ $supplier ]['status'] = 'CANCELADO';
+			/* translators: %d: Dropi order id. */
+			$order->add_order_note( sprintf( __( 'Dropi: pedido #%d cancelado; el envío vuelve a la wallet.', 'dropi-chile-woocommerce' ), $dropi_id ) );
+			Logger::info( sprintf( 'Pedido %d: cancelado en Dropi (#%d).', $order->get_id(), $dropi_id ) );
+		}
+		$order->update_meta_data( self::META_SENT, $sent );
+		$order->save();
 	}
 
 	/**
@@ -299,6 +351,8 @@ final class Orders {
 		 */
 		$notes = (string) apply_filters( 'dropi_chile_order_notes', (string) $order->get_customer_note(), $order );
 
+		$carriers = self::carriers( $order );
+
 		$orders = array();
 		foreach ( $suppliers as $supplier => $lines ) {
 			if ( $supplier <= 0 ) {
@@ -377,6 +431,11 @@ final class Orders {
 				'supplier_id'                 => $supplier,
 				'shop_order_id'               => $order->get_id(),
 			);
+			// The carrier quoted at checkout; without it Dropi uses Blue Express.
+			$key = Shipping_Quote::source( $lines[0]['product'] )['key'];
+			if ( ! empty( $carriers[ $key ] ) ) {
+				$orders[ $supplier ]['distributionCompany'] = array( 'id' => (int) $carriers[ $key ] );
+			}
 
 			/**
 			 * The order as it is sent to Dropi, one per supplier.
@@ -389,6 +448,25 @@ final class Orders {
 		}
 
 		return $orders;
+	}
+
+	/**
+	 * Carrier chosen for each warehouse at checkout (shipping lines of «Envío Dropi»).
+	 *
+	 * @param WC_Order $order Order.
+	 * @return array<string, int> Package key => Dropi carrier id.
+	 */
+	public static function carriers( WC_Order $order ): array {
+		$carriers = array();
+		foreach ( $order->get_items( 'shipping' ) as $line ) {
+			$chosen = json_decode( (string) $line->get_meta( Shipping_Quote::META_CARRIERS ), true );
+			foreach ( is_array( $chosen ) ? $chosen : array() as $key => $id ) {
+				if ( (int) $id > 0 ) {
+					$carriers[ (string) $key ] = (int) $id;
+				}
+			}
+		}
+		return $carriers;
 	}
 
 	/**
@@ -458,6 +536,10 @@ final class Orders {
 				$payload['state'],
 				$payload['status']
 			);
+			if ( ! empty( $payload['distributionCompany']['id'] ) ) {
+				/* translators: %s: carrier. */
+				$summary .= ', ' . sprintf( __( 'transportadora %s', 'dropi-chile-woocommerce' ), Coverage::carrier_name( (int) $payload['distributionCompany']['id'] ) );
+			}
 
 			if ( $dry ) {
 				/* translators: %s: summary. */

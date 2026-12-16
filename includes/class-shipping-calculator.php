@@ -302,8 +302,13 @@ final class Shipping_Calculator {
 			/* translators: %s: commune. */
 			$text = sprintf( __( 'Envío gratis a %s.', 'dropi-chile-woocommerce' ), $name );
 		} else {
-			/* translators: 1: commune, 2: price. */
-			$text = sprintf( __( 'Envío a %1$s: %2$s.', 'dropi-chile-woocommerce' ), $name, html_entity_decode( wp_strip_all_tags( wc_price( $price['total'] ) ) ) );
+			$amount = html_entity_decode( wp_strip_all_tags( wc_price( $price['total'] ) ) );
+			$many   = 1 === count( $price['packages'] ) && count( $price['packages'][0]['options'] ) > 1 && Settings::get( 'split_packages' ) && $rules['choose'];
+			$text   = $many
+				/* translators: 1: commune, 2: price of the cheapest carrier. */
+				? sprintf( __( 'Envío a %1$s: desde %2$s, según la transportadora que elijas al pagar.', 'dropi-chile-woocommerce' ), $name, $amount )
+				/* translators: 1: commune, 2: price. */
+				: sprintf( __( 'Envío a %1$s: %2$s.', 'dropi-chile-woocommerce' ), $name, $amount );
 		}
 		if ( $price['estimated'] ) {
 			$text .= ' ' . __( 'Es un valor aproximado: el exacto se calcula al pagar.', 'dropi-chile-woocommerce' );
@@ -336,7 +341,7 @@ final class Shipping_Calculator {
 		);
 		foreach ( $zone->get_shipping_methods( true ) as $method ) {
 			if ( $method instanceof Shipping_Method ) {
-				return Shipping_Quote::rules( $method->rules() );
+				return Shipping_Quote::rules( $method->rules() ) + array( 'choose' => $method->rules()['choose'] );
 			}
 		}
 		return null;
