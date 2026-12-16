@@ -255,7 +255,8 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 - Se creó con `distribution_company_id = 2`, `shipping_company = VELOCES`, `shipping_amount = 5712`.
 - La wallet se descuenta **al crear el pedido**: `history_wallet` SALIDA $5.712 (de $15.000 a $9.288), aun en PENDIENTE CONFIRMACION.
 - `dropshipper_amount_to_win` = $11.514,1 (precio $40.990 − proveedor $22.000 − envío $5.712 − ~$1.764 que Dropi descuenta aparte).
-- No prueba que el campo mande: Veloces es también la más barata. El error de saldo de la prueba anterior pedía el precio de Blue, que puede ser un mínimo y no la elegida. Para confirmarlo, un pedido apuntando a Starken. Falta ver si al cancelar vuelve el saldo.
+- No prueba que el campo mande: Veloces es también la más barata. El error de saldo de la prueba anterior pedía el precio de Blue, que puede ser un mínimo y no la elegida. Para confirmarlo, un pedido apuntando a Starken.
+- El dueño lo canceló en el panel: estado CANCELADO y `history_wallet` ENTRADA $5.712 («ENTRADA POR CAMBIO DE ESTATUS: CANCELADO»). **Cancelar devuelve el saldo**, así que una prueba cuesta solo tenerlo descontado mientras dura.
 
 **Planificado: elegir transportadora** (lo pidió el dueño; se ve antes de construirlo).
 - En cada envío de Dropi, en vez de una sola tarifa, una por transportadora que llegue a la comuna: «Veloces $5.712 · Blue Express $6.248 · Starken $6.340», con las reglas de la zona aplicadas a cada una. La cotización ya devuelve todas (`objects[]` con `transportadora`); hoy se usa la más barata.
@@ -272,10 +273,10 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 3. ¿Hay endpoints de seguimiento, novedades y cancelación de pedidos?
 4. ¿El costo de despacho varía por región? ¿Cuánto cuesta sin recaudo?
 5. ¿Cuáles son los códigos de región que acepta la API, además de `RM`? ¿Olivar (OLIVAR - ALTO y OLIVAR - BAJO en la planilla) tiene cobertura?
-6. ¿Si se cancela un pedido, se devuelve el saldo descontado de la wallet?
+6. ~~¿Si se cancela un pedido, se devuelve el saldo descontado de la wallet?~~ Sí (ver la prueba del 2026-12-16).
 7. ¿Hay webhooks para los cambios de estado o de stock?
 8. ¿Cómo se obtiene el peso (y las medidas) de un producto por la API de integraciones?
-9. ¿En qué momento se descuenta el envío de la wallet: al crear el pedido, al confirmarlo o al generar la guía? ¿Si se cancela un pedido pendiente de confirmación, se devuelve?
+9. ~~¿En qué momento se descuenta el envío de la wallet? ¿Se devuelve al cancelar?~~ Respondida con la prueba del 2026-12-16: al crear el pedido; cancelar lo devuelve.
 10. ¿Qué transportadora elige Dropi cuando el pedido no indica una? En la prueba (Providencia, con recaudo) pidió $6.247,5, el precio de Blue Express, no el de Veloces ($5.712), el más barato.
 11. ¿Qué campo de `orders/myorders` indica la transportadora (ids de `distribution_companies`)?
 12. ¿Cuánto cobra cada transportadora por kilo sobre el peso del convenio (refacturación)?
