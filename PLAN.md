@@ -269,6 +269,10 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 6. ¿Si se cancela un pedido, se devuelve el saldo descontado de la wallet?
 7. ¿Hay webhooks para los cambios de estado o de stock?
 8. ¿Cómo se obtiene el peso (y las medidas) de un producto por la API de integraciones?
+9. ¿En qué momento se descuenta el envío de la wallet: al crear el pedido, al confirmarlo o al generar la guía? ¿Si se cancela un pedido pendiente de confirmación, se devuelve?
+10. ¿Qué transportadora elige Dropi cuando el pedido no indica una? En la prueba (Providencia, con recaudo) pidió $6.247,5, el precio de Blue Express, no el de Veloces ($5.712), el más barato.
+11. ¿Qué campo de `orders/myorders` indica la transportadora (ids de `distribution_companies`)?
+12. ¿Cuánto cobra cada transportadora por kilo sobre el peso del convenio (refacturación)?
 
 ## Casa Copihue
 
