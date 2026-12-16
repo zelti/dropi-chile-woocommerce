@@ -251,6 +251,12 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 - `Shipping_Packages` (ajuste «Envío por bodega», activo por defecto): el carrito se separa en un envío por bodega, cada uno con su costo y su nombre («Envío desde Santiago»). Un paquete de Dropi solo puede usar «Envío Dropi»; los demás usan los otros métodos de la zona (tarifa fija, envío gratis) y «Envío Dropi» solo si la zona no tiene otro. El «gratis desde» mira el carrito completo, no cada paquete. Probado: kit solo $3.712; producto propio solo, tarifa fija $3.990; los dos juntos ($65.980) gratis.
 - Casa Copihue: activar «Envío Dropi» en su zona (y quitar las tarifas fijas) es configuración de la tienda: migración de casa-copihue-core.
 
+**Prueba con saldo (2026-12-16, autorizada por el dueño, un pedido):** pedido Dropi 9149833, Providencia, con recaudo, PENDIENTE CONFIRMACION, con `distribution_company_id: 2`, `distributionCompany`, `distribution_company` y `transportadora_id` apuntando a Veloces.
+- Se creó con `distribution_company_id = 2`, `shipping_company = VELOCES`, `shipping_amount = 5712`.
+- La wallet se descuenta **al crear el pedido**: `history_wallet` SALIDA $5.712 (de $15.000 a $9.288), aun en PENDIENTE CONFIRMACION.
+- `dropshipper_amount_to_win` = $11.514,1 (precio $40.990 − proveedor $22.000 − envío $5.712 − ~$1.764 que Dropi descuenta aparte).
+- No prueba que el campo mande: Veloces es también la más barata. El error de saldo de la prueba anterior pedía el precio de Blue, que puede ser un mínimo y no la elegida. Para confirmarlo, un pedido apuntando a Starken. Falta ver si al cancelar vuelve el saldo.
+
 **Planificado: elegir transportadora** (lo pidió el dueño; se ve antes de construirlo).
 - En cada envío de Dropi, en vez de una sola tarifa, una por transportadora que llegue a la comuna: «Veloces $5.712 · Blue Express $6.248 · Starken $6.340», con las reglas de la zona aplicadas a cada una. La cotización ya devuelve todas (`objects[]` con `transportadora`); hoy se usa la más barata.
 - La elegida se guarda en el pedido (meta de la línea de envío) y se muestra en el admin.
