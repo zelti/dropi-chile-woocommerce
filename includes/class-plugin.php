@@ -54,6 +54,7 @@ final class Plugin {
 		Tracking::init();
 		Order_List::init();
 		Warehouses::init();
+		Shipping_Quote::init();
 
 		if ( is_admin() ) {
 			require_once DROPI_CHILE_DIR . 'includes/class-admin.php';

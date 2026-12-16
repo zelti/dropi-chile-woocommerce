@@ -61,6 +61,30 @@ final class Shipping_Quote {
 		'CL-MA' => 17,
 	);
 
+	/**
+	 * Hooks: the shipping method.
+	 */
+	public static function init(): void {
+		add_action(
+			'woocommerce_shipping_init',
+			static function (): void {
+				require_once DROPI_CHILE_DIR . 'includes/class-shipping-method.php';
+			}
+		);
+		add_filter( 'woocommerce_shipping_methods', array( __CLASS__, 'methods' ) );
+	}
+
+	/**
+	 * Adds «Envío Dropi» to WooCommerce's shipping methods.
+	 *
+	 * @param array<string, string> $methods Methods.
+	 * @return array<string, string>
+	 */
+	public static function methods( $methods ) {
+		$methods['dropi_chile'] = Shipping_Method::class;
+		return $methods;
+	}
+
 	/*
 	 * Store rules.
 	 */
