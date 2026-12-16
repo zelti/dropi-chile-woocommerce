@@ -220,6 +220,7 @@ final class Tracking {
 				continue;
 			}
 			$carrier = (string) ( $row['carrier'] ?? '' );
+			$carrier = strtoupper( $carrier ) === $carrier ? ucwords( strtolower( $carrier ) ) : $carrier; // «STARKEN» → «Starken».
 			$lines[] = '' !== $carrier
 				/* translators: 1: guide number, 2: carrier. */
 				? sprintf( __( 'Número de seguimiento %1$s (%2$s)', 'dropi-chile-woocommerce' ), $guide, $carrier )
@@ -376,7 +377,11 @@ final class Tracking {
 						__( 'El pedido #%1$d de Dropi está en «%2$s».', 'dropi-chile-woocommerce' ),
 						$dropi_id,
 						'' !== $status ? $status : __( 'sin estado', 'dropi-chile-woocommerce' )
-					);
+					) . ( '' !== ( $data['detail'] ?? '' ) ? ' ' . sprintf(
+						/* translators: %s: incidence reported by the carrier. */
+						__( 'Novedad: %s', 'dropi-chile-woocommerce' ),
+						$data['detail']
+					) : '' );
 				}
 			} elseif ( $manual ) {
 				/* translators: 1: Dropi order id, 2: Dropi status. */
@@ -411,31 +416,51 @@ final class Tracking {
 	}
 
 	/**
-	 * Reads one Dropi order: its status, guide and carrier ('' when Dropi does not give them).
+	 * Reads one Dropi order (GET orders/myorders/{id}): status, guide, carrier and the latest
+	 * incidence ('' when Dropi does not give them).
 	 *
 	 * @param int $dropi_id Dropi order id.
-	 * @return array{status: string, guide: string, carrier: string}|WP_Error
+	 * @return array{status: string, guide: string, carrier: string, detail: string}|WP_Error
 	 */
 	public static function fetch( int $dropi_id ) {
 		$response = Api::request( 'GET', 'orders/myorders/' . $dropi_id );
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
-		$data = is_array( $response['objects'] ?? null ) ? $response['objects'] : (array) $response;
+		// Documented answer: {isSuccess, status (HTTP code), objects: {the order}}.
+		$data = is_array( $response['objects'] ?? null ) ? $response['objects'] : array();
 		if ( isset( $data[0] ) && is_array( $data[0] ) ) {
 			$data = $data[0];
 		}
 
 		$result = array(
-			'status'  => self::first( $data, array( 'status', 'state', 'estado' ) ),
-			'guide'   => self::first( $data, array( 'shipping_guide', 'guide', 'guia', 'tracking_number', 'guide_number' ) ),
-			'carrier' => self::first( $data, array( 'distribution_company.name', 'shipping_company', 'distribution_company', 'transportadora', 'carrier' ) ),
+			// Not "state": in a Dropi order it is the region.
+			'status'  => self::first( $data, array( 'status' ) ),
+			'guide'   => self::first( $data, array( 'shipping_guide', 'guide' ) ),
+			'carrier' => self::first( $data, array( 'shipping_company', 'distribution_company.name', 'distributionCompany.name' ) ),
+			'detail'  => self::incidence( $data ),
 		);
 		if ( '' === $result['status'] ) {
 			// The answer's shape, without values, to adjust the keys above.
 			Logger::warning( sprintf( 'Seguimiento: Dropi %d no trae estado. Claves: %s', $dropi_id, implode( ', ', array_keys( $data ) ) ) );
 		}
 		return (array) apply_filters( 'dropi_chile_tracking_data', $result, $data, $dropi_id );
+	}
+
+	/**
+	 * Text of the latest incidence (novedad) in the order's history, if Dropi gives one.
+	 *
+	 * @param array<string, mixed> $data Dropi order.
+	 */
+	private static function incidence( array $data ): string {
+		$history = is_array( $data['history'] ?? null ) ? $data['history'] : array();
+		foreach ( array_reverse( $history ) as $entry ) {
+			$text = is_array( $entry ) ? self::first( $entry, array( 'novedad_servientrega', 'novedad', 'incidence' ) ) : '';
+			if ( '' !== $text ) {
+				return $text;
+			}
+		}
+		return self::first( $data, array( 'novedad_servientrega' ) );
 	}
 
 	/**

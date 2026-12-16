@@ -201,9 +201,19 @@ Si algo falla, el pedido no se envía, queda la nota «Dropi: no enviado» con e
 - Novedades, cancelaciones, devoluciones y estados desconocidos dejan nota y mandan un correo a la tienda; no cambian el pedido.
 - Número de guía y transportadora (si Dropi los da) en el pedido, en «Mi cuenta» y en los correos.
 - Correos al cliente «Pedido en preparación (Dropi)» y «Pedido en camino (Dropi)», que se activan o desactivan en WooCommerce > Ajustes > Correos electrónicos. Entregado usa el correo «Pedido completado» de WooCommerce.
-- **Sin confirmar con un pedido real:** los nombres de los campos de la respuesta (`status`, `shipping_guide`, `distribution_company.name` y alternativas). Si no trae estado, el log anota las claves de la respuesta (sin valores) para ajustarlos; filtro `dropi_chile_tracking_data`. Los nombres de estado vienen de guías de Dropi Colombia; los de las transportadoras de Chile pueden ser otros y caer en «desconocido» (aviso por correo, sin cambiar el pedido).
+- Campos de la respuesta según la documentación de Dropi (copias en Scribd que trajo el dueño, Dropi Colombia, 2021–2024): `objects.status`, `objects.shipping_guide`, `objects.shipping_company` y `objects.history[].novedad_servientrega` (el texto de la novedad va en el correo a la tienda). `objects.state` es la región, no el estado. Si no trae estado, el log anota las claves de la respuesta (sin valores); filtro `dropi_chile_tracking_data`.
+- Transportadoras de Dropi Chile (`GET distribution_companies`, 2026-12-15): Blue, Veloces, Starken y Wiilog. Los nombres de estado vienen de guías de Dropi Colombia; los de Blue, Starken y Wiilog pueden ser otros y caer en «desconocido» (aviso por correo, sin cambiar el pedido). Se confirman con el primer pedido real.
 - Probado con respuestas simuladas (sin red): 22 estados clasificados, el avance con dos proveedores, una novedad, un pedido cambiado a mano y una devolución, y los correos en Mailpit.
 - Falta: cancelar en Dropi desde WooCommerce (no hay endpoint conocido).
+
+## Documentación de Dropi (copias no oficiales)
+
+El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: Core Dropi» y «Documentación de Dropi»). Lo que sirve para Chile, comprobado contra `api.dropi.cl/integrations` el 2026-12-15:
+- `GET orders/myorders/{id}` (pedido por id) y `GET orders/myorderbyguide/{guía}` (por número de guía) responden. `GET orders/myorders` acepta filtros `result_number`, `start`, `status`, `from`, `until`, `filter_by` (GUIA, ORDEN ID, CELULAR) y `value_filter_by`.
+- `GET distribution_companies`: transportadoras.
+- `historywallet` (historial de la wallet) no existe en integraciones: sigue sin forma de consultar el saldo antes de enviar.
+- No hay endpoint de cancelación ni webhooks. `PUT orders/myorders/{id}` con `GUIA_GENERADA` genera la guía (lo hace el proveedor; el plugin no lo usa).
+- Campos de producto: el pedido trae `weight`, `length`, `width` y `height` de cada producto en `orderdetails[].product`, pero el catálogo de integraciones no los da.
 
 ## Preguntas abiertas para Dropi
 
