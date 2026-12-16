@@ -34,7 +34,7 @@ final class Settings {
 	/**
 	 * Default values.
 	 *
-	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string, calculator: bool}
+	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string, calculator: bool, split_packages: bool}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -48,13 +48,14 @@ final class Settings {
 			'low_balance'       => 20000,
 			'sku_prefix'        => '',
 			'calculator'        => true,
+			'split_packages'    => true,
 		);
 	}
 
 	/**
 	 * All settings, with defaults for the missing ones.
 	 *
-	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string, calculator: bool}
+	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string, calculator: bool, split_packages: bool}
 	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, array() );
@@ -96,6 +97,7 @@ final class Settings {
 			'low_balance'       => self::amount( $input['low_balance'] ?? 0 ),
 			'sku_prefix'        => self::sku_prefix( (string) ( $input['sku_prefix'] ?? '' ) ),
 			'calculator'        => ! empty( $input['calculator'] ),
+			'split_packages'    => ! empty( $input['split_packages'] ),
 		);
 		update_option( self::OPTION, $settings, true );
 	}

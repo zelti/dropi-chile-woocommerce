@@ -160,6 +160,31 @@ final class Shipping_Quote {
 	}
 
 	/**
+	 * Where a product ships from: its package key (warehouse term, or «dropi» / «store» when it
+	 * has none), whether Dropi ships it and the origin city.
+	 *
+	 * @param WC_Product $product Product or variation.
+	 * @return array{key: string, dropi: bool, origin: string, warehouse: WP_Term|null}
+	 */
+	public static function source( WC_Product $product ): array {
+		$parent    = $product->get_parent_id() ? wc_get_product( $product->get_parent_id() ) : $product;
+		$dropi_id  = $parent instanceof WC_Product ? (int) $parent->get_meta( Importer::META_ID ) : 0;
+		$warehouse = Warehouses::of( $product );
+		$is_dropi  = $dropi_id > 0 && ( ! $warehouse || Warehouses::dropi_id( $warehouse ) );
+		if ( $warehouse instanceof WP_Term ) {
+			$key = 'w' . $warehouse->term_id;
+		} else {
+			$key = $is_dropi ? 'dropi' : 'store';
+		}
+		return array(
+			'key'       => $key,
+			'dropi'     => $is_dropi,
+			'origin'    => $warehouse instanceof WP_Term ? Warehouses::origin( $warehouse ) : '',
+			'warehouse' => $warehouse instanceof WP_Term ? $warehouse : null,
+		);
+	}
+
+	/**
 	 * Products grouped by warehouse. Dropi products without a warehouse go together: Dropi
 	 * finds their origin. Other products without one are the store's package.
 	 *
@@ -177,13 +202,9 @@ final class Shipping_Quote {
 			}
 			$dropi_id  = (int) $parent->get_meta( Importer::META_ID );
 			$warehouse = Warehouses::of( $product );
-			$is_dropi  = $dropi_id > 0 && ( ! $warehouse || Warehouses::dropi_id( $warehouse ) );
-
-			if ( $warehouse instanceof WP_Term ) {
-				$key = 'w' . $warehouse->term_id;
-			} else {
-				$key = $is_dropi ? 'dropi' : 'store';
-			}
+			$source    = self::source( $product );
+			$is_dropi  = $source['dropi'];
+			$key       = $source['key'];
 			if ( ! isset( $packages[ $key ] ) ) {
 				$packages[ $key ] = array(
 					'origin' => $warehouse ? Warehouses::origin( $warehouse ) : '',

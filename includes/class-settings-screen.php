@@ -165,6 +165,15 @@ final class Settings_Screen {
 					</td>
 				</tr>
 				<tr>
+					<th scope="row"><?php esc_html_e( 'Envío por bodega', 'dropi-chile-woocommerce' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="dropi_chile[split_packages]" value="1" <?php checked( (bool) $settings['split_packages'] ); ?> aria-describedby="dropi-chile-split-help"> <?php esc_html_e( 'Un envío por bodega en el checkout', 'dropi-chile-woocommerce' ); ?></label>
+						<p class="description" id="dropi-chile-split-help">
+							<?php esc_html_e( 'El carrito se separa en un envío por bodega («Envío desde Santiago»), cada uno con su costo. Los productos de Dropi usan solo «Envío Dropi»; los demás, los otros métodos de la zona (tarifa fija, envío gratis). Desactivado: un solo envío que suma las bodegas.', 'dropi-chile-woocommerce' ); ?>
+						</p>
+					</td>
+				</tr>
+				<tr>
 					<th scope="row"><?php esc_html_e( 'Calculadora de envío', 'dropi-chile-woocommerce' ); ?></th>
 					<td>
 						<label><input type="checkbox" name="dropi_chile[calculator]" value="1" <?php checked( (bool) $settings['calculator'] ); ?> aria-describedby="dropi-chile-calc-help"> <?php esc_html_e( 'Mostrar en la ficha del producto', 'dropi-chile-woocommerce' ); ?></label>

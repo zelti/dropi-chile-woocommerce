@@ -158,6 +158,10 @@ class Shipping_Method extends WC_Shipping_Method {
 			return;
 		}
 
+		// With one package per warehouse (Shipping_Packages) «free from» still looks at the whole cart.
+		if ( isset( $package['cart_subtotal'] ) ) {
+			$subtotal = max( $subtotal, (float) $package['cart_subtotal'] );
+		}
 		$cut   = function_exists( 'WC' ) && WC()->customer ? Coverage::customer_cut( WC()->customer ) : '';
 		$price = Shipping_Quote::price( $items, $cut, $this->rules(), $subtotal );
 
