@@ -45,6 +45,7 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-order-list.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-warehouses.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-shipping-quote.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-shipping-calculator.php';
 
 		Communes::init();
 		Publish_Guard::init();
@@ -55,6 +56,7 @@ final class Plugin {
 		Order_List::init();
 		Warehouses::init();
 		Shipping_Quote::init();
+		Shipping_Calculator::init();
 
 		if ( is_admin() ) {
 			require_once DROPI_CHILE_DIR . 'includes/class-admin.php';

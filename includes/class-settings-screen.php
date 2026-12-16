@@ -164,6 +164,16 @@ final class Settings_Screen {
 						<p class="description" id="dropi-chile-sku-help"><?php esc_html_e( 'Con un prefijo, el SKU de cada producto importado es el prefijo más el id de Dropi (por ejemplo «CC-210559»; las variaciones suman su id: «CC-210559-88»). Vacío, se usa el SKU del proveedor, que puede repetirse entre proveedores. Solo cambia los productos que se importen sin SKU; el del proveedor queda guardado igual.', 'dropi-chile-woocommerce' ); ?></p>
 					</td>
 				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Calculadora de envío', 'dropi-chile-woocommerce' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="dropi_chile[calculator]" value="1" <?php checked( (bool) $settings['calculator'] ); ?> aria-describedby="dropi-chile-calc-help"> <?php esc_html_e( 'Mostrar en la ficha del producto', 'dropi-chile-woocommerce' ); ?></label>
+						<p class="description" id="dropi-chile-calc-help">
+							<?php esc_html_e( 'El cliente ve desde dónde se despacha y, al elegir región y comuna, cuánto cuesta el envío, con las reglas del método «Envío Dropi» de su zona. Va después del botón de compra; para ponerlo en otro lugar usa el shortcode [dropi_chile_calculadora_envio].', 'dropi-chile-woocommerce' ); ?>
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-settings&tab=shipping' ) ); ?>"><?php esc_html_e( 'Zonas de envío', 'dropi-chile-woocommerce' ); ?></a>
+						</p>
+					</td>
+				</tr>
 			</table>
 
 			<h2><?php esc_html_e( 'Pedidos', 'dropi-chile-woocommerce' ); ?></h2>

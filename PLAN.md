@@ -232,6 +232,26 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 - Lista de pedidos (`Order_List`, HPOS y pedidos como entradas): columna «Dropi» con el estado del envío, el número de cada pedido en Dropi y el seguimiento; acción masiva «Enviar a Dropi lo que falta» (o «anotar» en modo registro; oculta si el envío está desactivado). Pone cada pedido en cola de Action Scheduler (`dropi_chile_send_order_now`) para no cortar la página. Solo pedidos en Procesando (o en camino con un proveedor pendiente), nunca los «Revisar en Dropi» (podrían duplicarse) ni los ya enviados. Hasta 200 por vez.
 - Montos en pesos de los Ajustes y del catálogo con «$» y separador de miles (`Admin::money_input`, `assets/js/admin-money.js`); se guardan solo los dígitos (`Settings::amount`).
 
+## Fase 6: bodegas y envío cotizado con Dropi
+
+**Por qué.** El despacho fijo ($6.248) no refleja el costo real: Dropi cobra según la comuna (de ~$5.700 en Santiago a ~$10.000 en Magallanes), unos $1.700 más con pago al recibir y un envío por bodega. El dueño quiere que el cliente lo vea y que la tienda absorba una parte.
+
+**Qué encontramos en la API de integraciones (2026-12-16, solo lectura):**
+- `POST orders/cotizaEnvioTransportadoraV2` cotiza con el token del plugin. Cuerpo: `products` ([{id, quantity, type SIMPLE|VARIABLE, variation_id}]; con eso Dropi deduce la bodega y la ciudad de origen), `ciudad_destino` {id}, `peso`, `EnvioConCobro`, `valorDeclarado`, `amount`. Devuelve una entrada por transportadora (`objects.precioEnvio`). El peso no cambia el precio (el exceso se refactura después); el valor solo mueve a Starken.
+- `POST trajectory/bycity` {department_id, rate_type} da las ciudades de una región con su id (destino de la cotización). `GET department` da las 16 regiones.
+- `products/index` trae la bodega de cada producto con nombre y ciudad (`warehouse_product[].warehouse`); `products/v2` solo el nombre.
+- El panel usa `api/orders/getOriginCityForCalculateShipping` (sesión del usuario): no se usa.
+- Al crear la orden el plugin no elige transportadora: Dropi toma la más barata. La cotización usa también la más barata.
+
+**Cómo quedó:**
+- `Warehouses`: taxonomía «Bodegas» (Productos > Bodegas), una por producto. Las de Dropi se crean al importar (o en la sincronización) con nombre, ciudad e id; la tienda agrega las suyas con origen y costo fijo por paquete (stock propio u otro proveedor). Cada bodega es un paquete y un cobro.
+- `Shipping_Quote`: agrupa por bodega, cotiza cada paquete de Dropi (transients 12 h; errores 10 min; ids de ciudad por región en la opción `dropi_chile_city_ids`, 30 días) y aplica las reglas: lo que paga la tienda de cada paquete, envío gratis desde un monto, recargo por kilo sobre el convenio de la comuna, costo de respaldo si Dropi no responde y costo de los productos sin bodega.
+- `Shipping_Method` («Envío Dropi»): método de envío por zona con esas reglas; una tarifa que suma los paquetes, sin IVA, con el origen en sus datos. Se cotiza como pago al recibir (o pagado en línea, ajuste de la zona): el checkout calcula el envío antes de elegir cómo pagar.
+- `Shipping_Calculator`: en la ficha, «Se despacha desde …» y «Calcula el envío» (región y comuna) con las reglas de la zona; recuerda la comuna (localStorage). Va después de `woocommerce/add-to-cart-with-options` o `add-to-cart-form` (temas clásicos: `woocommerce_single_product_summary`); shortcode `[dropi_chile_calculadora_envio]`; ajuste «Calculadora de envío». Endpoint público `GET /wp-json/dropi-chile/v1/shipping`. El botón «Calcular» es de contorno (el principal de la ficha es el de compra).
+- Casa Copihue: activar «Envío Dropi» en su zona (y quitar las tarifas fijas) es configuración de la tienda: migración de casa-copihue-core.
+
+**Pendiente:** descuento al pagar en línea (el checkout por bloques no recalcula el envío al cambiar el medio de pago); tarifa real de refacturación por kilo (preguntar a Dropi); usar la cotización en el margen en vez del despacho fijo.
+
 ## Preguntas abiertas para Dropi
 
 1. ¿Hay documentación de la API en Swagger/OpenAPI o una colección de Postman?
