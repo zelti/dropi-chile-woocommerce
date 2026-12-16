@@ -42,6 +42,7 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-wallet.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-orders.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-tracking.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-order-list.php';
 
 		Communes::init();
 		Publish_Guard::init();
@@ -49,6 +50,7 @@ final class Plugin {
 		Coverage::init();
 		Orders::init();
 		Tracking::init();
+		Order_List::init();
 
 		if ( is_admin() ) {
 			require_once DROPI_CHILE_DIR . 'includes/class-admin.php';
