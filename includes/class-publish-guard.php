@@ -171,9 +171,35 @@ final class Publish_Guard {
 	 * @param WC_Product $product Saved product.
 	 */
 	public static function check_saved( $product ): void {
-		if ( $product instanceof WC_Product && isset( self::$pending[ $product->get_id() ] ) ) {
-			self::check( $product->get_id() );
+		if ( ! $product instanceof WC_Product ) {
+			return;
 		}
+		if ( isset( self::$pending[ $product->get_id() ] ) ) {
+			self::check( $product->get_id() );
+		} elseif ( $product->get_meta( self::META_PROBLEMS ) ) {
+			self::refresh( $product );
+		}
+	}
+
+	/**
+	 * Brings the saved reasons up to date (a weight or a price fixed while still in draft),
+	 * without touching the status. Removes them when nothing is left.
+	 *
+	 * @param WC_Product $product Product.
+	 * @return string[] Reasons left.
+	 */
+	private static function refresh( WC_Product $product ): array {
+		$problems = self::problems( $product );
+		if ( array_values( (array) $product->get_meta( self::META_PROBLEMS ) ) === $problems ) {
+			return $problems;
+		}
+		if ( $problems ) {
+			$product->update_meta_data( self::META_PROBLEMS, $problems );
+		} else {
+			$product->delete_meta_data( self::META_PROBLEMS );
+		}
+		$product->save_meta_data();
+		return $problems;
 	}
 
 	/**
@@ -229,8 +255,12 @@ final class Publish_Guard {
 		Admin::print_notices();
 
 		$product_id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
-		$problems   = $product_id ? (array) get_post_meta( $product_id, self::META_PROBLEMS, true ) : array();
-		$problems   = array_filter( $problems );
+		$product    = $product_id ? wc_get_product( $product_id ) : null;
+		if ( ! $product || ! $product->get_meta( self::META_PROBLEMS ) ) {
+			return;
+		}
+		// Checked again now: what was fixed since the product went back to draft is not shown.
+		$problems = self::refresh( $product );
 		if ( ! $problems ) {
 			return;
 		}
