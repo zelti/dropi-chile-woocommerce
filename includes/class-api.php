@@ -199,11 +199,12 @@ final class Api {
 	}
 
 	/**
-	 * Searches the catalog with filters. Dropi filters by supplier (`supplier_id`) and cost
+	 * Searches the catalog with filters. Dropi filters by verified suppliers (`userVerified`, as the official
+	 * plugin does), supplier (`supplier_id`) and cost
 	 * (`minPrice`, `maxPrice`, on `sale_price`); these are not in Dropi's documentation and were
 	 * checked against the API. Its `category` filter does not work (always empty).
 	 *
-	 * @param array{keywords?: string, in_stock?: bool, supplier?: int, min?: int, max?: int} $filters Filters.
+	 * @param array{keywords?: string, in_stock?: bool, verified?: bool, supplier?: int, min?: int, max?: int} $filters Filters.
 	 * @param int                                                                             $start   First row, from 0.
 	 * @param int                                                                             $size    Rows.
 	 * @return array<int, array<string, mixed>>|WP_Error
@@ -221,6 +222,9 @@ final class Api {
 		);
 		if ( ! empty( $filters['in_stock'] ) ) {
 			$body['stockmayor'] = 1;
+		}
+		if ( ! empty( $filters['verified'] ) ) {
+			$body['userVerified'] = true;
 		}
 		if ( ! empty( $filters['supplier'] ) ) {
 			$body['supplier_id'] = (int) $filters['supplier'];

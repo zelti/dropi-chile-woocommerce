@@ -101,6 +101,7 @@ final class Catalog_Screen {
 		$filters = array(
 			'keywords' => isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '',
 			'in_stock' => ! empty( $_GET['stock'] ),
+			'verified' => ! empty( $_GET['verified'] ),
 			'supplier' => isset( $_GET['supplier'] ) ? absint( $_GET['supplier'] ) : 0,
 			'min'      => isset( $_GET['min'] ) ? Settings::amount( wp_unslash( $_GET['min'] ) ) : 0, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only its digits are kept.
 			'max'      => isset( $_GET['max'] ) ? Settings::amount( wp_unslash( $_GET['max'] ) ) : 0, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only its digits are kept.
@@ -138,6 +139,7 @@ final class Catalog_Screen {
 				<label for="dropi-chile-catalog-max" class="screen-reader-text"><?php esc_html_e( 'Costo hasta', 'dropi-chile-woocommerce' ); ?></label>
 				<?php Admin::money_input( 'max', 'dropi-chile-catalog-max', $filters['max'], array( 'placeholder' => __( 'hasta', 'dropi-chile-woocommerce' ) ), true ); ?>
 				<label><input type="checkbox" name="stock" value="1" <?php checked( $filters['in_stock'] ); ?>> <?php esc_html_e( 'Solo con stock', 'dropi-chile-woocommerce' ); ?></label>
+				<label><input type="checkbox" name="verified" value="1" <?php checked( $filters['verified'] ); ?>> <?php esc_html_e( 'Solo proveedores verificados', 'dropi-chile-woocommerce' ); ?></label>
 				<?php submit_button( __( 'Buscar', 'dropi-chile-woocommerce' ), 'secondary', '', false ); ?>
 				<?php if ( array_filter( $filters ) ) : ?>
 					<a href="<?php echo esc_url( Admin::url( self::TAB ) ); ?>"><?php esc_html_e( 'Quitar filtros', 'dropi-chile-woocommerce' ); ?></a>
@@ -214,6 +216,7 @@ final class Catalog_Screen {
 				array(
 					's'        => $filters['keywords'],
 					'stock'    => $filters['in_stock'] ? '1' : '',
+					'verified' => $filters['verified'] ? '1' : '',
 					'supplier' => $filters['supplier'] ? (string) $filters['supplier'] : '',
 					'min'      => $filters['min'] ? (string) $filters['min'] : '',
 					'max'      => $filters['max'] ? (string) $filters['max'] : '',
