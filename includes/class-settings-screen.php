@@ -491,8 +491,8 @@ final class Settings_Screen {
 				echo esc_html(
 					$synced
 						/* translators: %s: date and time. */
-						? sprintf( __( 'Se compara con la lista de Dropi una vez al día. Última vez: %s.', 'dropi-chile-woocommerce' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $synced ) )
-						: __( 'Se compara con la lista de Dropi una vez al día: agrega los nuevos apagados y apaga los que Dropi quite.', 'dropi-chile-woocommerce' )
+						? sprintf( __( 'Se compara con la lista de Dropi una vez a la semana. Última vez: %s.', 'dropi-chile-woocommerce' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $synced ) )
+						: __( 'Se compara con la lista de Dropi una vez a la semana: agrega los nuevos apagados y apaga los que Dropi quite.', 'dropi-chile-woocommerce' )
 				);
 				?>
 			</span>

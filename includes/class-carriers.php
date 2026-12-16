@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * it collects per package and the weight its agreed rate covers.
  *
  * Defaults from Dropi Chile's carriers sheet («Información transportadoras Chile», 2025).
- * Once a day (and with «Sincronizar con Dropi») the list is compared with Dropi's
+ * Once a week (and with «Sincronizar con Dropi») the list is compared with Dropi's
  * `GET distribution_companies`: new carriers are added switched off, for the store to say how
  * they are paid, and those Dropi hides or deletes are switched off. Dropi does not give the
  * ways to pay, the limit to collect nor the agreed weight: they stay as the store set them.
@@ -198,14 +198,14 @@ final class Carriers {
 	}
 
 	/**
-	 * Compares the list with Dropi's carriers, at most once a day unless forced.
+	 * Compares the list with Dropi's carriers, at most once a week unless forced.
 	 *
-	 * @param bool $force Run even if it ran today.
+	 * @param bool $force Run even if it ran this week.
 	 * @return array{added: string[], off: string[]}|\WP_Error What changed.
 	 */
 	public static function sync( bool $force = false ) {
 		$last = (array) get_option( self::SYNCED, array() );
-		if ( ! $force && (int) ( $last['time'] ?? 0 ) > time() - DAY_IN_SECONDS ) {
+		if ( ! $force && (int) ( $last['time'] ?? 0 ) > time() - WEEK_IN_SECONDS ) {
 			return array(
 				'added' => array(),
 				'off'   => array(),

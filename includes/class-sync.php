@@ -129,7 +129,7 @@ final class Sync {
 		if ( '' === Settings::token() ) {
 			return;
 		}
-		Carriers::sync(); // Once a day.
+		Carriers::sync(); // Once a week.
 
 		$ids = get_posts(
 			array(
