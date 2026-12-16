@@ -241,7 +241,7 @@ final class Carriers {
 			}
 		}
 		if ( ! $in ) {
-			return new \WP_Error( 'dropi_chile_carriers', __( 'Dropi no devolvió transportadoras.', 'dropi-chile-woocommerce' ) );
+			return new \WP_Error( 'dropi_chile_carriers', __( 'Dropi no devolvió couriers.', 'dropi-chile-woocommerce' ) );
 		}
 		foreach ( $list as $id => $carrier ) {
 			if ( ! isset( $in[ $id ] ) && $carrier['active'] ) {
@@ -260,7 +260,7 @@ final class Carriers {
 			false
 		);
 		if ( $changes['added'] || $changes['off'] ) {
-			Logger::info( sprintf( 'Transportadoras: nuevas «%s»; apagadas «%s».', implode( ', ', $changes['added'] ), implode( ', ', $changes['off'] ) ) );
+			Logger::info( sprintf( 'Couriers: nuevos «%s»; apagados «%s».', implode( ', ', $changes['added'] ), implode( ', ', $changes['off'] ) ) );
 		}
 		return $changes;
 	}

@@ -274,7 +274,7 @@ final class Shipping_Calculator {
 		$parent = $product->get_parent_id() ? wc_get_product( $product->get_parent_id() ) : $product;
 		if ( $parent && $parent->get_meta( Importer::META_ID ) && ! Coverage::dropi( $cut )['carriers'] ) {
 			/* translators: %s: commune. */
-			return self::answer( sprintf( __( 'Las transportadoras no llegan a %s.', 'dropi-chile-woocommerce' ), $name ) );
+			return self::answer( sprintf( __( 'Los couriers no llegan a %s.', 'dropi-chile-woocommerce' ), $name ) );
 		}
 
 		$state = Communes::region_of( $cut );
@@ -305,7 +305,7 @@ final class Shipping_Calculator {
 		} else {
 			/* translators: 1: commune, 2: price. */
 			$short = sprintf( __( 'Envío a %1$s: aprox. %2$s.', 'dropi-chile-woocommerce' ), $name, html_entity_decode( wp_strip_all_tags( wc_price( $price['total'] ) ) ) );
-			$text  = $short . ' ' . __( 'El monto final lo ves al pagar y puede variar según la transportadora y lo que lleves en el carrito.', 'dropi-chile-woocommerce' );
+			$text  = $short . ' ' . __( 'El monto final lo ves al pagar y puede variar según el courier y lo que lleves en el carrito.', 'dropi-chile-woocommerce' );
 		}
 		if ( $rules['free_from'] && ! $price['free'] ) {
 			/* translators: %s: amount. */

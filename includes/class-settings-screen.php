@@ -21,6 +21,9 @@ final class Settings_Screen {
 	 */
 	public static function handle_post(): void {
 		check_admin_referer( self::NONCE );
+		$section = isset( $_POST['dropi_chile_section'] ) ? sanitize_key( wp_unslash( $_POST['dropi_chile_section'] ) ) : '';
+		$section = isset( self::SECTION_KEYS[ $section ] ) ? $section : 'general';
+		$back    = array( 'section' => $section );
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each value is cleaned in Settings::save().
 		$input = isset( $_POST['dropi_chile'] ) ? (array) wp_unslash( $_POST['dropi_chile'] ) : array();
@@ -29,7 +32,7 @@ final class Settings_Screen {
 			Settings::delete_token();
 			Logger::info( sprintf( 'Token borrado por %s.', wp_get_current_user()->user_login ) );
 			Admin::notice( 'success', __( 'Se borró el token guardado.', 'dropi-chile-woocommerce' ) );
-			Admin::redirect( 'settings' );
+			Admin::redirect( 'settings', $back );
 		}
 
 		// A token is never cleaned with sanitize_text_field() (it could alter it): only trimmed.
@@ -47,10 +50,10 @@ final class Settings_Screen {
 		if ( ! empty( $_POST['dropi_chile_sync'] ) ) {
 			Sync::run_now();
 			Admin::notice( 'success', __( 'Se puso en cola la revisión de stock y costo. Termina en unos minutos; los cambios quedan en cada producto y en el correo de avisos.', 'dropi-chile-woocommerce' ) );
-			Admin::redirect( 'settings' );
+			Admin::redirect( 'settings', $back );
 		}
 
-		Settings::save( $input );
+		Settings::save( $input, self::SECTION_KEYS[ $section ] );
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each value is cleaned in Carriers::save().
 		$rows = isset( $_POST['dropi_chile_carriers'] ) ? (array) wp_unslash( $_POST['dropi_chile_carriers'] ) : null;
 		if ( null !== $rows ) {
@@ -65,7 +68,7 @@ final class Settings_Screen {
 				$text = array();
 				if ( $result['added'] ) {
 					/* translators: %s: carriers. */
-					$text[] = sprintf( __( 'Nuevas (apagadas hasta que las revises): %s.', 'dropi-chile-woocommerce' ), implode( ', ', $result['added'] ) );
+					$text[] = sprintf( __( 'Nuevos (apagados hasta que los revises): %s.', 'dropi-chile-woocommerce' ), implode( ', ', $result['added'] ) );
 				}
 				if ( $result['off'] ) {
 					/* translators: %s: carriers. */
@@ -73,9 +76,9 @@ final class Settings_Screen {
 				}
 				Admin::notice( 'success', implode( ' ', $text ) );
 			} else {
-				Admin::notice( 'success', __( 'Las transportadoras están al día con Dropi.', 'dropi-chile-woocommerce' ) );
+				Admin::notice( 'success', __( 'Los couriers están al día con Dropi.', 'dropi-chile-woocommerce' ) );
 			}
-			Admin::redirect( 'settings' );
+			Admin::redirect( 'settings', $back );
 		}
 
 		// «Probar conexión» is the form's first button, so Enter lands here too: it also saves.
@@ -86,11 +89,11 @@ final class Settings_Screen {
 			} else {
 				Admin::notice( 'error', $result->get_error_message() );
 			}
-			Admin::redirect( 'settings' );
+			Admin::redirect( 'settings', $back );
 		}
 
 		Admin::notice( 'success', __( 'Se guardaron los ajustes.', 'dropi-chile-woocommerce' ) );
-		Admin::redirect( 'settings' );
+		Admin::redirect( 'settings', $back );
 	}
 
 	/**
@@ -99,10 +102,22 @@ final class Settings_Screen {
 	public static function render(): void {
 		$settings = Settings::all();
 		$source   = Settings::token_source();
+		$section  = self::section();
 		?>
-		<form method="post" action="<?php echo esc_url( Admin::url( 'settings' ) ); ?>">
+		<ul class="subsubsub dropi-chile-sections">
+			<?php
+			$last = array_key_last( self::sections() );
+			foreach ( self::sections() as $slug => $label ) :
+				?>
+				<li><a href="<?php echo esc_url( Admin::url( 'settings', array( 'section' => $slug ) ) ); ?>"<?php echo $slug === $section ? ' class="current" aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a><?php echo $slug === $last ? '' : ' |'; ?></li>
+			<?php endforeach; ?>
+		</ul>
+		<br class="clear">
+		<form method="post" action="<?php echo esc_url( Admin::url( 'settings', array( 'section' => $section ) ) ); ?>">
 			<?php wp_nonce_field( self::NONCE ); ?>
+			<input type="hidden" name="dropi_chile_section" value="<?php echo esc_attr( $section ); ?>">
 
+			<?php if ( 'general' === $section ) : ?>
 			<h2><?php esc_html_e( 'Conexión', 'dropi-chile-woocommerce' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
@@ -163,6 +178,7 @@ final class Settings_Screen {
 			</p>
 			<p><button type="submit" class="button" name="dropi_chile_sync" value="1"><?php esc_html_e( 'Revisar ahora', 'dropi-chile-woocommerce' ); ?></button></p>
 
+			<?php elseif ( 'products' === $section ) : ?>
 			<h2><?php esc_html_e( 'Precios', 'dropi-chile-woocommerce' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
@@ -190,6 +206,11 @@ final class Settings_Screen {
 						<p class="description" id="dropi-chile-sku-help"><?php esc_html_e( 'Con un prefijo, el SKU de cada producto importado es el prefijo más el id de Dropi (por ejemplo «CC-210559»; las variaciones suman su id: «CC-210559-88»). Vacío, se usa el SKU del proveedor, que puede repetirse entre proveedores. Solo cambia los productos que se importen sin SKU; el del proveedor queda guardado igual.', 'dropi-chile-woocommerce' ); ?></p>
 					</td>
 				</tr>
+			</table>
+
+			<?php elseif ( 'shipping' === $section ) : ?>
+			<h2><?php esc_html_e( 'Envío', 'dropi-chile-woocommerce' ); ?></h2>
+			<table class="form-table" role="presentation">
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Envío por bodega', 'dropi-chile-woocommerce' ); ?></th>
 					<td>
@@ -211,8 +232,25 @@ final class Settings_Screen {
 				</tr>
 			</table>
 
-			<?php self::carriers_section( $settings ); ?>
+				<?php self::carriers_section( $settings ); ?>
 
+			<h2><?php esc_html_e( 'Checkout', 'dropi-chile-woocommerce' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Campo «Comuna»', 'dropi-chile-woocommerce' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="dropi_chile[commune_field]" value="1" <?php checked( $settings['commune_field'] ); ?> aria-describedby="dropi-chile-commune-help"> <?php esc_html_e( 'Agregar la lista de comunas de la región en el checkout', 'dropi-chile-woocommerce' ); ?></label>
+						<p class="description" id="dropi-chile-commune-help">
+							<?php esc_html_e( 'Desactívalo si la tienda ya usa otro campo de comuna que la escribe en «Ciudad»: el plugin la reconoce desde ahí.', 'dropi-chile-woocommerce' ); ?>
+							<?php if ( $settings['commune_field'] && ! Communes::field_enabled() ) : ?>
+								<strong><?php esc_html_e( 'Ahora está apagado por otro plugin de la tienda (filtro dropi_chile_commune_field_enabled).', 'dropi-chile-woocommerce' ); ?></strong>
+							<?php endif; ?>
+						</p>
+					</td>
+				</tr>
+			</table>
+
+			<?php else : ?>
 			<h2><?php esc_html_e( 'Pedidos', 'dropi-chile-woocommerce' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
@@ -293,25 +331,43 @@ final class Settings_Screen {
 				</tr>
 			</table>
 
-			<h2><?php esc_html_e( 'Checkout', 'dropi-chile-woocommerce' ); ?></h2>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Campo «Comuna»', 'dropi-chile-woocommerce' ); ?></th>
-					<td>
-						<label><input type="checkbox" name="dropi_chile[commune_field]" value="1" <?php checked( $settings['commune_field'] ); ?> aria-describedby="dropi-chile-commune-help"> <?php esc_html_e( 'Agregar la lista de comunas de la región en el checkout', 'dropi-chile-woocommerce' ); ?></label>
-						<p class="description" id="dropi-chile-commune-help">
-							<?php esc_html_e( 'Desactívalo si la tienda ya usa otro campo de comuna que la escribe en «Ciudad»: el plugin la reconoce desde ahí.', 'dropi-chile-woocommerce' ); ?>
-							<?php if ( $settings['commune_field'] && ! Communes::field_enabled() ) : ?>
-								<strong><?php esc_html_e( 'Ahora está apagado por otro plugin de la tienda (filtro dropi_chile_commune_field_enabled).', 'dropi-chile-woocommerce' ); ?></strong>
-							<?php endif; ?>
-						</p>
-					</td>
-				</tr>
-			</table>
+			<?php endif; ?>
 
 			<?php submit_button( __( 'Guardar ajustes', 'dropi-chile-woocommerce' ) ); ?>
 		</form>
 		<?php
+	}
+
+	/**
+	 * Sub-tabs of «Ajustes», slug => label.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function sections(): array {
+		return array(
+			'general'  => __( 'General', 'dropi-chile-woocommerce' ),
+			'products' => __( 'Productos', 'dropi-chile-woocommerce' ),
+			'shipping' => __( 'Envíos', 'dropi-chile-woocommerce' ),
+			'orders'   => __( 'Pedidos', 'dropi-chile-woocommerce' ),
+		);
+	}
+
+	/**
+	 * Settings each sub-tab saves (the others keep their value).
+	 */
+	const SECTION_KEYS = array(
+		'general'  => array(),
+		'products' => array( 'min_margin', 'shipping_estimate', 'sku_prefix' ),
+		'shipping' => array( 'split_packages', 'calculator', 'carrier_mode', 'carrier_cash_card', 'commune_field' ),
+		'orders'   => array( 'order_mode', 'initial_status', 'notify_email', 'tracking', 'low_balance' ),
+	);
+
+	/**
+	 * Current sub-tab.
+	 */
+	public static function section(): string {
+		$section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Navigation only.
+		return isset( self::sections()[ $section ] ) ? $section : 'general';
 	}
 
 	/**
@@ -335,30 +391,30 @@ final class Settings_Screen {
 		);
 		$synced = Carriers::synced_at();
 		?>
-		<h2 id="dropi-chile-carriers"><?php esc_html_e( 'Transportadoras', 'dropi-chile-woocommerce' ); ?></h2>
+		<h2 id="dropi-chile-carriers"><?php esc_html_e( 'Couriers', 'dropi-chile-woocommerce' ); ?></h2>
 		<table class="form-table" role="presentation">
 			<tr>
 				<th scope="row"><?php esc_html_e( 'En el checkout', 'dropi-chile-woocommerce' ); ?></th>
 				<td>
 					<fieldset aria-describedby="dropi-chile-carrier-mode-help">
 						<legend class="screen-reader-text"><?php esc_html_e( 'En el checkout', 'dropi-chile-woocommerce' ); ?></legend>
-						<label><input type="radio" name="dropi_chile[carrier_mode]" value="cheapest" <?php checked( $settings['carrier_mode'], 'cheapest' ); ?>> <?php esc_html_e( 'Siempre la más barata (se muestra su nombre)', 'dropi-chile-woocommerce' ); ?></label><br>
-						<label><input type="radio" name="dropi_chile[carrier_mode]" value="choose" <?php checked( $settings['carrier_mode'], 'choose' ); ?>> <?php esc_html_e( 'El cliente elige entre las que llegan a su comuna', 'dropi-chile-woocommerce' ); ?></label>
+						<label><input type="radio" name="dropi_chile[carrier_mode]" value="cheapest" <?php checked( $settings['carrier_mode'], 'cheapest' ); ?>> <?php esc_html_e( 'Siempre el más barato (se muestra su nombre)', 'dropi-chile-woocommerce' ); ?></label><br>
+						<label><input type="radio" name="dropi_chile[carrier_mode]" value="choose" <?php checked( $settings['carrier_mode'], 'choose' ); ?>> <?php esc_html_e( 'El cliente elige entre los que llegan a su comuna', 'dropi-chile-woocommerce' ); ?></label>
 					</fieldset>
-					<p class="description" id="dropi-chile-carrier-mode-help"><?php esc_html_e( 'Cada envío de Dropi muestra la transportadora y cómo se le paga al recibir. La elegida se manda a Dropi con el pedido; sin ella Dropi usa Blue Express. Necesita «Envío por bodega».', 'dropi-chile-woocommerce' ); ?></p>
+					<p class="description" id="dropi-chile-carrier-mode-help"><?php esc_html_e( 'Cada envío de Dropi muestra el courier y cómo se le paga al recibir. El elegido se manda a Dropi con el pedido; sin él Dropi usa Blue Express. Necesita «Envío por bodega».', 'dropi-chile-woocommerce' ); ?></p>
 				</td>
 			</tr>
 			<tr>
 				<th scope="row"><?php esc_html_e( 'Pago al recibir', 'dropi-chile-woocommerce' ); ?></th>
 				<td>
-					<label><input type="checkbox" name="dropi_chile[carrier_cash_card]" value="1" <?php checked( (bool) $settings['carrier_cash_card'] ); ?> aria-describedby="dropi-chile-cash-card-help"> <?php esc_html_e( 'Preferir las que aceptan efectivo y tarjeta', 'dropi-chile-woocommerce' ); ?></label>
-					<p class="description" id="dropi-chile-cash-card-help"><?php esc_html_e( 'Si la más barata no acepta los dos, se usa (o viene marcada) la siguiente más barata que sí. Si ninguna los acepta, la más barata. Solo cuando la zona cotiza con pago al recibir.', 'dropi-chile-woocommerce' ); ?></p>
+					<label><input type="checkbox" name="dropi_chile[carrier_cash_card]" value="1" <?php checked( (bool) $settings['carrier_cash_card'] ); ?> aria-describedby="dropi-chile-cash-card-help"> <?php esc_html_e( 'Preferir los que aceptan efectivo y tarjeta', 'dropi-chile-woocommerce' ); ?></label>
+					<p class="description" id="dropi-chile-cash-card-help"><?php esc_html_e( 'Si el más barato no acepta los dos, se usa (o viene marcado) el siguiente más barato que sí. Si ninguno los acepta, el más barato. Solo cuando la zona cotiza con pago al recibir.', 'dropi-chile-woocommerce' ); ?></p>
 				</td>
 			</tr>
 		</table>
 
 		<table class="widefat striped dropi-chile-carriers">
-			<caption class="screen-reader-text"><?php esc_html_e( 'Transportadoras de Dropi', 'dropi-chile-woocommerce' ); ?></caption>
+			<caption class="screen-reader-text"><?php esc_html_e( 'Couriers de Dropi', 'dropi-chile-woocommerce' ); ?></caption>
 			<thead>
 				<tr>
 					<th scope="col"><?php esc_html_e( 'Usar', 'dropi-chile-woocommerce' ); ?></th>
@@ -380,7 +436,7 @@ final class Settings_Screen {
 				);
 				foreach ( $rows as $id => $row ) :
 					$field = 'dropi_chile_carriers[' . $id . ']';
-					$label = 'new' === $id ? __( 'Nueva transportadora', 'dropi-chile-woocommerce' ) : $row['name'];
+					$label = 'new' === $id ? __( 'Nuevo courier', 'dropi-chile-woocommerce' ) : $row['name'];
 					/* translators: %s: carrier. */
 					$use_label = sprintf( __( 'Usar %s', 'dropi-chile-woocommerce' ), $label );
 					/* translators: %s: carrier. */
@@ -415,7 +471,7 @@ final class Settings_Screen {
 			</tbody>
 		</table>
 		<p class="description">
-			<?php esc_html_e( 'Efectivo, tarjeta y transferencia: cómo se le puede pagar a la transportadora al recibir. Para agregar una, completa la última fila; para quitarla, borra su nombre. Los valores iniciales son de la hoja de transportadoras de Dropi Chile (2025).', 'dropi-chile-woocommerce' ); ?>
+			<?php esc_html_e( 'Efectivo, tarjeta y transferencia: cómo se le puede pagar al courier al recibir. Para agregar uno, completa la última fila; para quitarla, borra su nombre. Los valores iniciales son de la hoja de couriers de Dropi Chile (2025).', 'dropi-chile-woocommerce' ); ?>
 		</p>
 		<?php
 		$unknown = Carriers::unknown();
@@ -424,7 +480,7 @@ final class Settings_Screen {
 			<p class="description"><strong>
 				<?php
 				/* translators: %s: carriers with their id. */
-				echo esc_html( sprintf( __( 'Dropi cotizó transportadoras que no están en la lista (no se ofrecen): %s.', 'dropi-chile-woocommerce' ), implode( ', ', array_map( static fn( $id, $name ) => $name . ' (' . $id . ')', array_keys( $unknown ), $unknown ) ) ) );
+				echo esc_html( sprintf( __( 'Dropi cotizó couriers que no están en la lista (no se ofrecen): %s.', 'dropi-chile-woocommerce' ), implode( ', ', array_map( static fn( $id, $name ) => $name . ' (' . $id . ')', array_keys( $unknown ), $unknown ) ) ) );
 				?>
 			</strong></p>
 		<?php endif; ?>
@@ -436,7 +492,7 @@ final class Settings_Screen {
 					$synced
 						/* translators: %s: date and time. */
 						? sprintf( __( 'Se compara con la lista de Dropi una vez al día. Última vez: %s.', 'dropi-chile-woocommerce' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $synced ) )
-						: __( 'Se compara con la lista de Dropi una vez al día: agrega las nuevas apagadas y apaga las que Dropi quite.', 'dropi-chile-woocommerce' )
+						: __( 'Se compara con la lista de Dropi una vez al día: agrega los nuevos apagados y apaga los que Dropi quite.', 'dropi-chile-woocommerce' )
 				);
 				?>
 			</span>

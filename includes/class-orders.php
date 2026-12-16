@@ -178,7 +178,7 @@ final class Orders {
 			if ( $kg > $max ) {
 				$lines[] = sprintf(
 					/* translators: 1: supplier id, 2: weight in kg, 3: agreed weight in kg. */
-					__( 'Dropi: el paquete del proveedor %1$d pesa %2$s kg, sobre los %3$s kg que cubre la tarifa a esta comuna. La transportadora puede cobrar el exceso.', 'dropi-chile-woocommerce' ),
+					__( 'Dropi: el paquete del proveedor %1$d pesa %2$s kg, sobre los %3$s kg que cubre la tarifa a esta comuna. El courier puede cobrar el exceso.', 'dropi-chile-woocommerce' ),
 					$supplier,
 					number_format_i18n( $kg, 2 ),
 					number_format_i18n( $max )
@@ -318,7 +318,7 @@ final class Orders {
 				'dropi_chile_no_coverage',
 				sprintf(
 					/* translators: %s: commune name. */
-					$cod ? __( 'Dropi: ninguna transportadora cobra al recibir en %s.', 'dropi-chile-woocommerce' ) : __( 'Dropi: ninguna transportadora llega a %s.', 'dropi-chile-woocommerce' ),
+					$cod ? __( 'Dropi: ningún courier cobra al recibir en %s.', 'dropi-chile-woocommerce' ) : __( 'Dropi: ningún courier llega a %s.', 'dropi-chile-woocommerce' ),
 					Communes::name( $destination['cut'] )
 				)
 			);
@@ -538,7 +538,7 @@ final class Orders {
 			);
 			if ( ! empty( $payload['distributionCompany']['id'] ) ) {
 				/* translators: %s: carrier. */
-				$summary .= ', ' . sprintf( __( 'transportadora %s', 'dropi-chile-woocommerce' ), Carriers::name( (int) $payload['distributionCompany']['id'] ) );
+				$summary .= ', ' . sprintf( __( 'courier %s', 'dropi-chile-woocommerce' ), Carriers::name( (int) $payload['distributionCompany']['id'] ) );
 			}
 
 			if ( $dry ) {

@@ -382,7 +382,7 @@ final class Shipping_Quote {
 			);
 		}
 		if ( ! $options ) {
-			return new WP_Error( 'dropi_chile_quote_none', __( 'Ninguna transportadora de Dropi puede llevar este envío.', 'dropi-chile-woocommerce' ) );
+			return new WP_Error( 'dropi_chile_quote_none', __( 'Ningún courier de Dropi puede llevar este envío.', 'dropi-chile-woocommerce' ) );
 		}
 		uasort( $options, static fn( $a, $b ) => $a['price'] <=> $b['price'] );
 		return $options;
@@ -413,7 +413,7 @@ final class Shipping_Quote {
 		}
 		return $carriers
 			? $carriers
-			: new WP_Error( 'dropi_chile_quote_none', __( 'Ninguna transportadora de Dropi cotizó este envío.', 'dropi-chile-woocommerce' ) );
+			: new WP_Error( 'dropi_chile_quote_none', __( 'Ningún courier de Dropi cotizó este envío.', 'dropi-chile-woocommerce' ) );
 	}
 
 	/**

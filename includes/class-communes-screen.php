@@ -236,7 +236,7 @@ final class Communes_Screen {
 				<?php esc_html_e( 'Nombre con que se envía cada comuna a Dropi. Puedes corregirlo: tus cambios se guardan aparte y una actualización del plugin no los pisa. Una comuna sin nombre no se puede enviar.', 'dropi-chile-woocommerce' ); ?>
 			</p>
 			<p>
-				<?php esc_html_e( '«Despacho» apaga una comuna para toda la tienda; donde Dropi no llega, los productos de Dropi no se pueden comprar. «Pago al recibir» quita el pago contra entrega en esa comuna; Dropi lo quita solo donde ninguna transportadora cobra al recibir. En el checkout la comuna sigue en la lista, con el aviso «Por ahora no despachamos a …».', 'dropi-chile-woocommerce' ); ?>
+				<?php esc_html_e( '«Despacho» apaga una comuna para toda la tienda; donde Dropi no llega, los productos de Dropi no se pueden comprar. «Pago al recibir» quita el pago contra entrega en esa comuna; Dropi lo quita solo donde ningún courier cobra al recibir. En el checkout la comuna sigue en la lista, con el aviso «Por ahora no despachamos a …».', 'dropi-chile-woocommerce' ); ?>
 			</p>
 			<p class="description">
 				<?php

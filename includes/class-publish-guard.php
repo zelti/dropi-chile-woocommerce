@@ -103,7 +103,7 @@ final class Publish_Guard {
 		if ( null !== $weight && $weight > Coverage::DEFAULT_MAX_KG ) {
 			$warnings[] = sprintf(
 				/* translators: 1: weight in kg, 2: agreed weight in kg. */
-				__( 'Pesa %1$s kg. La tarifa de las transportadoras cubre hasta %2$s kg (10 kg con Wiilog, solo en Santiago): el exceso lo cobran aparte a la tienda. Revisa que el margen lo cubra.', 'dropi-chile-woocommerce' ),
+				__( 'Pesa %1$s kg. La tarifa de los couriers cubre hasta %2$s kg (10 kg con Wiilog, solo en Santiago): el exceso lo cobran aparte a la tienda. Revisa que el margen lo cubra.', 'dropi-chile-woocommerce' ),
 				number_format_i18n( $weight, 2 ),
 				number_format_i18n( Coverage::DEFAULT_MAX_KG )
 			);
@@ -113,7 +113,7 @@ final class Publish_Guard {
 		if ( $found ) {
 			$warnings[] = sprintf(
 				/* translators: %s: words found. */
-				__( 'Menciona %s: las transportadoras no llevan mercancía peligrosa, perecible, cortopunzante ni baterías o motores sin identificación. Revisa que se pueda despachar.', 'dropi-chile-woocommerce' ),
+				__( 'Menciona %s: los couriers no llevan mercancía peligrosa, perecible, cortopunzante ni baterías o motores sin identificación. Revisa que se pueda despachar.', 'dropi-chile-woocommerce' ),
 				'«' . implode( '», «', $found ) . '»'
 			);
 		}

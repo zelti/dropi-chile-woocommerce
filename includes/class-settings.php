@@ -86,8 +86,10 @@ final class Settings {
 	 * Cleans and saves settings sent from the screen.
 	 *
 	 * @param array<string, mixed> $input Raw values (unslashed).
+	 * @param string[]|null        $keys  Settings the form had (the others keep their value);
+	 *                                    null: all.
 	 */
-	public static function save( array $input ): void {
+	public static function save( array $input, ?array $keys = null ): void {
 		$settings = array(
 			'min_margin'        => min( 90, max( 0, absint( $input['min_margin'] ?? 0 ) ) ),
 			'shipping_estimate' => self::amount( $input['shipping_estimate'] ?? 0 ),
@@ -103,6 +105,9 @@ final class Settings {
 			'carrier_mode'      => in_array( $input['carrier_mode'] ?? '', array( 'cheapest', 'choose' ), true ) ? $input['carrier_mode'] : 'cheapest',
 			'carrier_cash_card' => ! empty( $input['carrier_cash_card'] ),
 		);
+		if ( null !== $keys ) {
+			$settings = array_merge( self::all(), array_intersect_key( $settings, array_flip( $keys ) ) );
+		}
 		update_option( self::OPTION, $settings, true );
 	}
 

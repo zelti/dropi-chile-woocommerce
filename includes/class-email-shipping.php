@@ -20,7 +20,7 @@ final class Email_Shipping extends Email_Status {
 	public function __construct() {
 		$this->id          = 'dropi_chile_shipping';
 		$this->title       = __( 'Pedido en camino (Dropi)', 'dropi-chile-woocommerce' );
-		$this->description = __( 'Se envía al cliente cuando la transportadora recibe el pedido.', 'dropi-chile-woocommerce' );
+		$this->description = __( 'Se envía al cliente cuando el courier recibe el pedido.', 'dropi-chile-woocommerce' );
 		add_action( 'woocommerce_order_status_processing_to_' . Tracking::SHIPPING . '_notification', array( $this, 'trigger' ), 10, 2 );
 		add_action( 'woocommerce_order_status_' . Tracking::PREPARING . '_to_' . Tracking::SHIPPING . '_notification', array( $this, 'trigger' ), 10, 2 );
 		parent::__construct();
@@ -44,6 +44,6 @@ final class Email_Shipping extends Email_Status {
 	 * Text above the order.
 	 */
 	protected function intro(): string {
-		return __( 'La transportadora ya tiene tu pedido y va camino a tu dirección.', 'dropi-chile-woocommerce' );
+		return __( 'El courier ya tiene tu pedido y va camino a tu dirección.', 'dropi-chile-woocommerce' );
 	}
 }

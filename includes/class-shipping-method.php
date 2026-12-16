@@ -72,7 +72,7 @@ class Shipping_Method extends WC_Shipping_Method {
 				'title'             => __( 'Recargo por kilo extra', 'dropi-chile-woocommerce' ),
 				'type'              => 'number',
 				'default'           => '0',
-				'description'       => __( 'Pesos por cada kilo sobre lo que cubre la tarifa de la transportadora en la comuna (3 kg; 10 kg con Wiilog). Las transportadoras cobran el exceso aparte.', 'dropi-chile-woocommerce' ),
+				'description'       => __( 'Pesos por cada kilo sobre lo que cubre la tarifa del courier en la comuna (3 kg; 10 kg con Wiilog). Los couriers cobran el exceso aparte.', 'dropi-chile-woocommerce' ),
 				'desc_tip'          => true,
 				'custom_attributes' => array(
 					'min'  => '0',
@@ -242,8 +242,8 @@ class Shipping_Method extends WC_Shipping_Method {
 			return array();
 		}
 		return array(
-			Shipping_Quote::META_CARRIERS => (string) wp_json_encode( $chosen ),
-			__( 'Transportadora', 'dropi-chile-woocommerce' ) => $names,
+			Shipping_Quote::META_CARRIERS              => (string) wp_json_encode( $chosen ),
+			__( 'Courier', 'dropi-chile-woocommerce' ) => $names,
 		);
 	}
 }
