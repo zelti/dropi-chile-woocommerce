@@ -258,6 +258,7 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 - No prueba que el campo mande: Veloces es también la más barata. El error de saldo de la prueba anterior pedía el precio de Blue, que puede ser un mínimo y no la elegida. Para confirmarlo, un pedido apuntando a Starken.
 - El dueño lo canceló en el panel: estado CANCELADO y `history_wallet` ENTRADA $5.712 («ENTRADA POR CAMBIO DE ESTATUS: CANCELADO»). **Cancelar devuelve el saldo**, así que una prueba cuesta solo tenerlo descontado mientras dura.
 - Segunda prueba (pedido 9149880, mismo pedido, solo `distribution_company_id: 5`, Starken): Dropi lo creó con **BLUE**, `distribution_company_id = 1`, $6.247,5. Sin transportadora válida Dropi usa Blue (también la primera prueba sin saldo pedía el precio de Blue), **no la más barata**. Entonces en la primera prueba Veloces salió por uno de los otros tres campos (`distributionCompany`, `distribution_company` o `transportadora_id`), o `distribution_company_id` funciona y Starken no se acepta en esa ruta. Siguiente prueba: un campo a la vez apuntando a Veloces.
+- **Tercera prueba (pedido 9149996):** solo `distributionCompany: {"id": 2}` → **VELOCES** $5.712. **Ese es el campo que elige la transportadora** (sin él Dropi usa Blue). La nota del pedido («PEDIDO DE PRUEBA DE INTEGRACION… se cancela automaticamente») llega a Dropi; el pedido se canceló por la API al instante.
 - **Cancelar por la API funciona:** `PUT orders/myorders/{id}` con `{"status": "CANCELADO"}` respondió «La orden se ha actualizado con exito!»; el pedido 9149880 quedó CANCELADO y la wallet recibió la ENTRADA de $6.247,5. El plugin oficial no lo usa. Sirve para pruebas (crear, leer, cancelar) y para una función futura: cancelar en Dropi cuando se cancela el pedido en WooCommerce, mientras Dropi no lo haya despachado.
 
 **Planificado: elegir transportadora** (lo pidió el dueño; se ve antes de construirlo).
@@ -280,7 +281,7 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 8. ¿Cómo se obtiene el peso (y las medidas) de un producto por la API de integraciones?
 9. ~~¿En qué momento se descuenta el envío de la wallet? ¿Se devuelve al cancelar?~~ Respondida con la prueba del 2026-12-16: al crear el pedido; cancelar lo devuelve.
 10. ¿Qué transportadora elige Dropi cuando el pedido no indica una? En la prueba (Providencia, con recaudo) pidió $6.247,5, el precio de Blue Express, no el de Veloces ($5.712), el más barato.
-11. ¿Qué campo de `orders/myorders` indica la transportadora (ids de `distribution_companies`)?
+11. ~~¿Qué campo de `orders/myorders` indica la transportadora?~~ `distributionCompany: {id}` (prueba del 2026-12-16).
 12. ¿Cuánto cobra cada transportadora por kilo sobre el peso del convenio (refacturación)?
 
 ## Casa Copihue
