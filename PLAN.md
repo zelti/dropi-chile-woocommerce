@@ -57,6 +57,7 @@ Datos guardados en cada producto importado (metadatos con prefijo `_dropi_chile_
 | Estado inicial del pedido en Dropi | PENDIENTE | PENDIENTE (el proveedor lo ve de inmediato, todavía se puede editar) o PENDIENTE CONFIRMACION (hay que confirmarlo en Dropi). |
 | Cuándo enviar pedidos | Desactivado | Desactivado, solo registro (no envía, solo anota lo que mandaría), manual o automático al pasar a «Procesando». |
 | Correo de avisos | correo del admin | Errores de envío, cambios de costo y pedidos con problemas en Dropi. |
+| Aviso de saldo bajo | $20.000 | Correo para recargar la wallet cuando el saldo que Dropi devuelve al crear un pedido queda bajo este monto (0: sin aviso). |
 | Seguimiento | Desactivado | Consulta cada hora los pedidos enviados y actualiza su estado (fase 5). |
 | Campo «Comuna» | Activado | Lista de comunas por región en el checkout. Se desactiva si la tienda ya usa otro plugin de comunas. |
 
@@ -211,7 +212,7 @@ Si algo falla, el pedido no se envía, queda la nota «Dropi: no enviado» con e
 El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: Core Dropi» y «Documentación de Dropi»). Lo que sirve para Chile, comprobado contra `api.dropi.cl/integrations` el 2026-12-15:
 - `GET orders/myorders/{id}` (pedido por id) y `GET orders/myorderbyguide/{guía}` (por número de guía) responden. `GET orders/myorders` acepta filtros `result_number`, `start`, `status`, `from`, `until`, `filter_by` (GUIA, ORDEN ID, CELULAR) y `value_filter_by`.
 - `GET distribution_companies`: transportadoras.
-- `historywallet` (historial de la wallet) no existe en integraciones: sigue sin forma de consultar el saldo antes de enviar.
+- El saldo de la wallet no se puede consultar con el token de integración: `historywallet` y unas 20 variantes dan 404 en integraciones, y la ruta del panel (`api/historywallet`) pide la sesión del usuario (401). `integrations/users/{id}` responde, pero sin saldo. Crear un pedido sí devuelve `wallets[].amount`: `class-wallet.php` lo guarda, lo muestra en Ajustes y manda un correo (una vez por bajada) cuando queda bajo «Aviso de saldo bajo». Forzar pedidos fallidos para leer el saldo no sirve: un error de datos responde antes de mirar la wallet y el de saldo solo dice el mínimo requerido.
 - No hay endpoint de cancelación ni webhooks. `PUT orders/myorders/{id}` con `GUIA_GENERADA` genera la guía (lo hace el proveedor; el plugin no lo usa).
 - Campos de producto: el pedido trae `weight`, `length`, `width` y `height` de cada producto en `orderdetails[].product`, pero el catálogo de integraciones no los da.
 

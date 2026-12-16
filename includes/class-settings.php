@@ -45,6 +45,7 @@ final class Settings {
 			'notify_email'      => '',
 			'commune_field'     => true,
 			'tracking'          => false,
+			'low_balance'       => 20000,
 		);
 	}
 
@@ -90,6 +91,7 @@ final class Settings {
 			'notify_email'      => sanitize_email( (string) ( $input['notify_email'] ?? '' ) ),
 			'commune_field'     => ! empty( $input['commune_field'] ),
 			'tracking'          => ! empty( $input['tracking'] ),
+			'low_balance'       => absint( $input['low_balance'] ?? 0 ),
 		);
 		update_option( self::OPTION, $settings, true );
 	}

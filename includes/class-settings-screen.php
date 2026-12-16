@@ -194,6 +194,30 @@ final class Settings_Screen {
 					</td>
 				</tr>
 				<tr>
+					<th scope="row"><label for="dropi-chile-low-balance"><?php esc_html_e( 'Aviso de saldo bajo', 'dropi-chile-woocommerce' ); ?></label></th>
+					<td>
+						<input type="number" min="0" step="1000" class="small-text dropi-chile-money" id="dropi-chile-low-balance" name="dropi_chile[low_balance]" value="<?php echo esc_attr( (string) $settings['low_balance'] ); ?>" aria-describedby="dropi-chile-low-balance-help">
+						<p class="description" id="dropi-chile-low-balance-help">
+							<?php esc_html_e( 'Dropi descuenta el despacho de la wallet al crear cada pedido y responde con el saldo que queda. Si queda bajo este monto, te llega un correo para recargar. 0: sin aviso.', 'dropi-chile-woocommerce' ); ?>
+							<?php
+							$wallet = Wallet::last();
+							if ( isset( $wallet['amount'], $wallet['time'] ) ) {
+								echo '<br>' . esc_html(
+									sprintf(
+										/* translators: 1: balance, 2: date. */
+										__( 'Saldo después del último pedido: %1$s (%2$s). Las recargas se ven recién en el siguiente pedido.', 'dropi-chile-woocommerce' ),
+										Wallet::money( (float) $wallet['amount'] ),
+										wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $wallet['time'] )
+									)
+								);
+							} else {
+								echo '<br>' . esc_html__( 'Todavía no hay saldo conocido: se sabe al enviar el primer pedido.', 'dropi-chile-woocommerce' );
+							}
+							?>
+						</p>
+					</td>
+				</tr>
+				<tr>
 					<th scope="row"><?php esc_html_e( 'Seguimiento', 'dropi-chile-woocommerce' ); ?></th>
 					<td>
 						<label><input type="checkbox" name="dropi_chile[tracking]" value="1" <?php checked( $settings['tracking'] ); ?> aria-describedby="dropi-chile-tracking-help"> <?php esc_html_e( 'Consultar cada hora los pedidos enviados a Dropi y actualizar su estado', 'dropi-chile-woocommerce' ); ?></label>

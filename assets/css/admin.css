@@ -95,3 +95,8 @@
 .wp-list-table .column-dropi_chile {
 	width: 9em;
 }
+
+/* Montos en pesos (Ajustes). */
+.dropi-chile-money.small-text {
+	width: 8em;
+}

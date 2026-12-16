@@ -235,6 +235,9 @@ final class Api {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
+		if ( class_exists( __NAMESPACE__ . '\\Wallet' ) ) {
+			Wallet::record_from( $result ); // The answer brings the balance left in the wallet.
+		}
 		return (array) ( $result['objects'] ?? array() );
 	}
 }

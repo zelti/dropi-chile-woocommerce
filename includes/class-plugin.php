@@ -39,6 +39,7 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-publish-guard.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-sync.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-coverage.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-wallet.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-orders.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-tracking.php';
 
