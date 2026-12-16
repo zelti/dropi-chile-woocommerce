@@ -149,7 +149,7 @@ final class Settings_Screen {
 				<tr>
 					<th scope="row"><label for="dropi-chile-shipping"><?php esc_html_e( 'Despacho estimado por proveedor', 'dropi-chile-woocommerce' ); ?></label></th>
 					<td>
-						$ <input type="number" class="regular-text" id="dropi-chile-shipping" name="dropi_chile[shipping_estimate]" value="<?php echo esc_attr( (string) $settings['shipping_estimate'] ); ?>" min="0" step="1" aria-describedby="dropi-chile-shipping-help">
+						<?php Admin::money_input( 'dropi_chile[shipping_estimate]', 'dropi-chile-shipping', (int) $settings['shipping_estimate'], array( 'aria-describedby' => 'dropi-chile-shipping-help' ) ); ?>
 						<p class="description" id="dropi-chile-shipping-help"><?php esc_html_e( 'Lo que cobra Dropi por cada envío. Se usa para calcular la ganancia real; no cambia lo que paga el cliente.', 'dropi-chile-woocommerce' ); ?></p>
 					</td>
 				</tr>
@@ -196,7 +196,7 @@ final class Settings_Screen {
 				<tr>
 					<th scope="row"><label for="dropi-chile-low-balance"><?php esc_html_e( 'Aviso de saldo bajo', 'dropi-chile-woocommerce' ); ?></label></th>
 					<td>
-						<input type="number" min="0" step="1000" class="small-text dropi-chile-money" id="dropi-chile-low-balance" name="dropi_chile[low_balance]" value="<?php echo esc_attr( (string) $settings['low_balance'] ); ?>" aria-describedby="dropi-chile-low-balance-help">
+						<?php Admin::money_input( 'dropi_chile[low_balance]', 'dropi-chile-low-balance', (int) $settings['low_balance'], array( 'aria-describedby' => 'dropi-chile-low-balance-help' ) ); ?>
 						<p class="description" id="dropi-chile-low-balance-help">
 							<?php esc_html_e( 'Dropi descuenta el despacho de la wallet al crear cada pedido y responde con el saldo que queda. Si queda bajo este monto, te llega un correo para recargar. 0: sin aviso.', 'dropi-chile-woocommerce' ); ?>
 							<?php

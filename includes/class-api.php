@@ -24,6 +24,7 @@ final class Api {
 	const BASE_URL = 'https://api.dropi.cl/integrations/';
 	const TIMEOUT  = 30;
 	const ATTEMPTS = 3;
+	const PAGE_MAX = 40; // products/index never returns more per page.
 
 	/**
 	 * Base URL of the API.
@@ -187,18 +188,48 @@ final class Api {
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
 	public static function products( string $keywords = '', int $page = 1, int $per_page = 20, bool $in_stock = false ) {
+		return self::search(
+			array(
+				'keywords' => $keywords,
+				'in_stock' => $in_stock,
+			),
+			max( 0, $page - 1 ) * $per_page,
+			$per_page
+		);
+	}
+
+	/**
+	 * Searches the catalog with filters. Dropi filters by supplier (`supplier_id`) and cost
+	 * (`minPrice`, `maxPrice`, on `sale_price`); these are not in Dropi's documentation and were
+	 * checked against the API. Its `category` filter does not work (always empty).
+	 *
+	 * @param array{keywords?: string, in_stock?: bool, supplier?: int, min?: int, max?: int} $filters Filters.
+	 * @param int                                                                             $start   First row, from 0.
+	 * @param int                                                                             $size    Rows.
+	 * @return array<int, array<string, mixed>>|WP_Error
+	 */
+	public static function search( array $filters, int $start = 0, int $size = 20 ) {
 		$body = array(
-			'startData'   => max( 0, $page - 1 ) * $per_page,
-			'pageSize'    => $per_page,
+			'startData'   => max( 0, $start ),
+			'pageSize'    => min( self::PAGE_MAX, max( 1, $size ) ),
 			'order_by'    => 'id',
 			'order_type'  => 'desc',
-			'keywords'    => $keywords,
+			'keywords'    => (string) ( $filters['keywords'] ?? '' ),
 			'active'      => true,
 			'no_count'    => true,
 			'integration' => true,
 		);
-		if ( $in_stock ) {
+		if ( ! empty( $filters['in_stock'] ) ) {
 			$body['stockmayor'] = 1;
+		}
+		if ( ! empty( $filters['supplier'] ) ) {
+			$body['supplier_id'] = (int) $filters['supplier'];
+		}
+		if ( ! empty( $filters['min'] ) ) {
+			$body['minPrice'] = (int) $filters['min'];
+		}
+		if ( ! empty( $filters['max'] ) ) {
+			$body['maxPrice'] = (int) $filters['max'];
 		}
 
 		$result = self::request( 'POST', 'products/index', $body );

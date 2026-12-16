@@ -16,9 +16,10 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Catalog_Screen {
 
-	const TAB      = 'catalog';
-	const NONCE    = 'dropi_chile_import';
-	const PER_PAGE = 20;
+	const TAB       = 'catalog';
+	const NONCE     = 'dropi_chile_import';
+	const PER_PAGE  = 20;
+	const SUPPLIERS = 'dropi_chile_suppliers';
 
 	/**
 	 * Imports the chosen product, then opens it.
@@ -97,26 +98,60 @@ final class Catalog_Screen {
 	 */
 	private static function render_search(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only search.
-		$keywords = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-		$in_stock = ! empty( $_GET['stock'] );
-		$page     = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
+		$filters = array(
+			'keywords' => isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '',
+			'in_stock' => ! empty( $_GET['stock'] ),
+			'supplier' => isset( $_GET['supplier'] ) ? absint( $_GET['supplier'] ) : 0,
+			'min'      => isset( $_GET['min'] ) ? Settings::amount( wp_unslash( $_GET['min'] ) ) : 0, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only its digits are kept.
+			'max'      => isset( $_GET['max'] ) ? Settings::amount( wp_unslash( $_GET['max'] ) ) : 0, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only its digits are kept.
+		);
+		$start   = isset( $_GET['start'] ) ? absint( $_GET['start'] ) : 0;
 		// phpcs:enable
+		if ( $filters['min'] && $filters['max'] && $filters['min'] > $filters['max'] ) {
+			[ $filters['min'], $filters['max'] ] = array( $filters['max'], $filters['min'] );
+		}
+
+		// Search first: the suppliers of these results join the filter's list.
+		$found     = self::find( $filters, $start );
+		$suppliers = self::suppliers();
 		?>
 		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="dropi-chile-filters">
 			<input type="hidden" name="page" value="<?php echo esc_attr( Admin::PAGE ); ?>">
 			<input type="hidden" name="tab" value="<?php echo esc_attr( self::TAB ); ?>">
-			<label for="dropi-chile-catalog-search"><?php esc_html_e( 'Buscar en Dropi', 'dropi-chile-woocommerce' ); ?></label>
-			<input type="search" id="dropi-chile-catalog-search" name="s" value="<?php echo esc_attr( $keywords ); ?>" placeholder="<?php esc_attr_e( 'Nombre o SKU', 'dropi-chile-woocommerce' ); ?>">
-			<label><input type="checkbox" name="stock" value="1" <?php checked( $in_stock ); ?>> <?php esc_html_e( 'Solo con stock', 'dropi-chile-woocommerce' ); ?></label>
-			<?php submit_button( __( 'Buscar', 'dropi-chile-woocommerce' ), 'secondary', '', false ); ?>
+			<p class="dropi-chile-filters__row">
+				<label for="dropi-chile-catalog-search"><?php esc_html_e( 'Buscar en Dropi', 'dropi-chile-woocommerce' ); ?></label>
+				<input type="search" id="dropi-chile-catalog-search" name="s" value="<?php echo esc_attr( $filters['keywords'] ); ?>" placeholder="<?php esc_attr_e( 'Nombre o SKU', 'dropi-chile-woocommerce' ); ?>">
+
+				<label for="dropi-chile-catalog-supplier"><?php esc_html_e( 'Proveedor', 'dropi-chile-woocommerce' ); ?></label>
+				<select id="dropi-chile-catalog-supplier" name="supplier">
+					<option value=""><?php esc_html_e( 'Todos', 'dropi-chile-woocommerce' ); ?></option>
+					<?php foreach ( $suppliers as $id => $name ) : ?>
+						<option value="<?php echo esc_attr( (string) $id ); ?>" <?php selected( $filters['supplier'], $id ); ?>><?php echo esc_html( $name ); ?></option>
+					<?php endforeach; ?>
+				</select>
+
+			</p>
+			<p class="dropi-chile-filters__row">
+				<span id="dropi-chile-catalog-cost"><?php esc_html_e( 'Costo', 'dropi-chile-woocommerce' ); ?></span>
+				<label for="dropi-chile-catalog-min" class="screen-reader-text"><?php esc_html_e( 'Costo desde', 'dropi-chile-woocommerce' ); ?></label>
+				<?php Admin::money_input( 'min', 'dropi-chile-catalog-min', $filters['min'], array( 'placeholder' => __( 'desde', 'dropi-chile-woocommerce' ) ), true ); ?>
+				<label for="dropi-chile-catalog-max" class="screen-reader-text"><?php esc_html_e( 'Costo hasta', 'dropi-chile-woocommerce' ); ?></label>
+				<?php Admin::money_input( 'max', 'dropi-chile-catalog-max', $filters['max'], array( 'placeholder' => __( 'hasta', 'dropi-chile-woocommerce' ) ), true ); ?>
+				<label><input type="checkbox" name="stock" value="1" <?php checked( $filters['in_stock'] ); ?>> <?php esc_html_e( 'Solo con stock', 'dropi-chile-woocommerce' ); ?></label>
+				<?php submit_button( __( 'Buscar', 'dropi-chile-woocommerce' ), 'secondary', '', false ); ?>
+				<?php if ( array_filter( $filters ) ) : ?>
+					<a href="<?php echo esc_url( Admin::url( self::TAB ) ); ?>"><?php esc_html_e( 'Quitar filtros', 'dropi-chile-woocommerce' ); ?></a>
+				<?php endif; ?>
+			</p>
+			<p class="description"><?php esc_html_e( 'Dropi no entrega una lista de proveedores: la del filtro se arma con los que van apareciendo en tus búsquedas. El costo es lo que cobra el proveedor, sin despacho.', 'dropi-chile-woocommerce' ); ?></p>
 		</form>
 		<?php
 
-		$results = Api::products( $keywords, $page, self::PER_PAGE, $in_stock );
-		if ( is_wp_error( $results ) ) {
-			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( $results->get_error_message() ) );
+		if ( is_wp_error( $found ) ) {
+			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( $found->get_error_message() ) );
 			return;
 		}
+		$results = $found['items'];
 
 		$products = array_map( array( Importer::class, 'normalize' ), array_filter( $results, 'is_array' ) );
 		$imported = Importer::find_many( array_column( $products, 'id' ) );
@@ -175,19 +210,82 @@ final class Catalog_Screen {
 
 		<p class="dropi-chile-pages">
 			<?php
-			$args = array(
-				's'     => $keywords,
-				'stock' => $in_stock ? '1' : '',
+			$args = array_filter(
+				array(
+					's'        => $filters['keywords'],
+					'stock'    => $filters['in_stock'] ? '1' : '',
+					'supplier' => $filters['supplier'] ? (string) $filters['supplier'] : '',
+					'min'      => $filters['min'] ? (string) $filters['min'] : '',
+					'max'      => $filters['max'] ? (string) $filters['max'] : '',
+				)
 			);
-			if ( $page > 1 ) {
-				printf( '<a class="button" href="%s">%s</a> ', esc_url( Admin::url( self::TAB, $args + array( 'paged' => (string) ( $page - 1 ) ) ) ), esc_html__( '← Anteriores', 'dropi-chile-woocommerce' ) );
+			if ( $start > 0 ) {
+				$previous = max( 0, $start - self::PER_PAGE );
+				printf(
+					'<a class="button" href="%s">%s</a> ',
+					esc_url( Admin::url( self::TAB, $args + ( $previous ? array( 'start' => (string) $previous ) : array() ) ) ),
+					esc_html__( '← Anteriores', 'dropi-chile-woocommerce' )
+				);
 			}
-			if ( count( $products ) >= self::PER_PAGE ) {
-				printf( '<a class="button" href="%s">%s</a>', esc_url( Admin::url( self::TAB, $args + array( 'paged' => (string) ( $page + 1 ) ) ) ), esc_html__( 'Siguientes →', 'dropi-chile-woocommerce' ) );
+			if ( null !== $found['next'] ) {
+				printf( '<a class="button" href="%s">%s</a>', esc_url( Admin::url( self::TAB, $args + array( 'start' => (string) $found['next'] ) ) ), esc_html__( 'Siguientes →', 'dropi-chile-woocommerce' ) );
 			}
 			?>
 		</p>
 		<?php
+	}
+
+	/**
+	 * One page of results, filtered by Dropi (text, supplier, cost and stock). Dropi's category
+	 * filter does not work (always empty), so the catalog has none.
+	 *
+	 * @param array<string, mixed> $filters Filters for Api::search().
+	 * @param int                  $start   First Dropi row.
+	 * @return array{items: array<int, array<string, mixed>>, next: int|null}|\WP_Error
+	 */
+	private static function find( array $filters, int $start ) {
+		$items = Api::search( $filters, $start, self::PER_PAGE );
+		if ( is_wp_error( $items ) ) {
+			return $items;
+		}
+		self::remember_suppliers( $items );
+		return array(
+			'items' => $items,
+			'next'  => count( $items ) >= self::PER_PAGE ? $start + self::PER_PAGE : null,
+		);
+	}
+
+	/**
+	 * Suppliers seen in searches, id => name. Dropi has no list of suppliers, so the filter
+	 * offers the ones the store has already come across.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function suppliers(): array {
+		$list = (array) get_option( self::SUPPLIERS, array() );
+		natcasesort( $list );
+		return $list;
+	}
+
+	/**
+	 * Adds the suppliers of some results to the filter's list.
+	 *
+	 * @param array<int, mixed> $items Products from products/index.
+	 */
+	private static function remember_suppliers( array $items ): void {
+		$list = (array) get_option( self::SUPPLIERS, array() );
+		$new  = $list;
+		foreach ( $items as $item ) {
+			$user = is_array( $item ) && is_array( $item['user'] ?? null ) ? $item['user'] : array();
+			$id   = (int) ( $user['id'] ?? 0 );
+			$name = sanitize_text_field( (string) ( $user['store_name'] ?? $user['name'] ?? '' ) );
+			if ( $id && '' !== $name ) {
+				$new[ $id ] = $name;
+			}
+		}
+		if ( $new !== $list ) {
+			update_option( self::SUPPLIERS, array_slice( $new, -500, null, true ), false );
+		}
 	}
 
 	/**

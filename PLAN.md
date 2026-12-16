@@ -216,6 +216,14 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 - No hay endpoint de cancelación ni webhooks. `PUT orders/myorders/{id}` con `GUIA_GENERADA` genera la guía (lo hace el proveedor; el plugin no lo usa).
 - Campos de producto: el pedido trae `weight`, `length`, `width` y `height` de cada producto en `orderdetails[].product`, pero el catálogo de integraciones no los da.
 
+## Catálogo e importados (después de la fase 5)
+
+- Filtros del catálogo que Dropi sí aplica (no documentados, comprobados el 2026-12-15): `supplier_id`, `minPrice` y `maxPrice` (sobre el costo, `sale_price`) y `stockmayor`. `products/index` devuelve como mucho 40 productos por consulta, aunque se pidan más (`Api::PAGE_MAX`).
+- Sin filtro de categoría: el filtro `category` de la documentación no funciona (en lista siempre 0 resultados, como número lo ignora) y probar otros nombres da error. Filtrar en el plugin leyendo páginas tardaba unos 3 s por consulta; el dueño pidió no forzarlo.
+- Sin lista de proveedores en la API (404 o «sin permiso»): el filtro ofrece los proveedores que aparecieron en búsquedas (opción `dropi_chile_suppliers`).
+- Pestaña «Importados»: productos de la tienda que vienen de Dropi, con proveedor, estado, costo, precio, margen, stock y última revisión; filtros por texto, proveedor, estado y «hay que revisar».
+- Montos en pesos de los Ajustes y del catálogo con «$» y separador de miles (`Admin::money_input`, `assets/js/admin-money.js`); se guardan solo los dígitos (`Settings::amount`).
+
 ## Preguntas abiertas para Dropi
 
 1. ¿Hay documentación de la API en Swagger/OpenAPI o una colección de Postman?

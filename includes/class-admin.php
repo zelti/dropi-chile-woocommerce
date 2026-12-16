@@ -35,6 +35,7 @@ final class Admin {
 		return array(
 			'settings' => array( __( 'Ajustes', 'dropi-chile-woocommerce' ), Settings_Screen::class ),
 			'catalog'  => array( __( 'Catálogo', 'dropi-chile-woocommerce' ), Catalog_Screen::class ),
+			'imported' => array( __( 'Importados', 'dropi-chile-woocommerce' ), Imported_Screen::class ),
 			'communes' => array( __( 'Comunas', 'dropi-chile-woocommerce' ), Communes_Screen::class ),
 		);
 	}
@@ -107,6 +108,43 @@ final class Admin {
 	 */
 	public static function styles(): void {
 		wp_enqueue_style( 'dropi-chile-admin', DROPI_CHILE_URL . 'assets/css/admin.css', array(), DROPI_CHILE_VERSION . '.' . filemtime( DROPI_CHILE_DIR . 'assets/css/admin.css' ) );
+		wp_enqueue_script(
+			'dropi-chile-money',
+			DROPI_CHILE_URL . 'assets/js/admin-money.js',
+			array(),
+			DROPI_CHILE_VERSION . '.' . filemtime( DROPI_CHILE_DIR . 'assets/js/admin-money.js' ),
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+	}
+
+	/**
+	 * A money field in whole pesos: «$» before it and thousands separators while typing
+	 * (assets/js/admin-money.js). Read it back with Settings::amount().
+	 *
+	 * @param string $name        Field name.
+	 * @param string $id          Field id.
+	 * @param int    $value       Amount, 0 for empty when $empty_zero.
+	 * @param array  $attrs       Extra attributes (aria-describedby, placeholder…).
+	 * @param bool   $empty_zero  Shows 0 as an empty field (optional filters).
+	 */
+	public static function money_input( string $name, string $id, int $value, array $attrs = array(), bool $empty_zero = false ): void {
+		$shown = $empty_zero && 0 === $value ? '' : number_format( $value, 0, '', wc_get_price_thousand_separator() );
+		$extra = '';
+		foreach ( $attrs as $attr => $attr_value ) {
+			$extra .= ' ' . esc_attr( $attr ) . '="' . esc_attr( (string) $attr_value ) . '"';
+		}
+		printf(
+			'<span class="dropi-chile-money"><span class="dropi-chile-money__sign" aria-hidden="true">%1$s</span><input type="text" inputmode="numeric" autocomplete="off" class="dropi-chile-money__input" id="%2$s" name="%3$s" value="%4$s" data-separator="%5$s"%6$s></span>',
+			esc_html( html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ) ),
+			esc_attr( $id ),
+			esc_attr( $name ),
+			esc_attr( $shown ),
+			esc_attr( wc_get_price_thousand_separator() ),
+			$extra // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
+		);
 	}
 
 	/**

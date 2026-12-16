@@ -1,11 +1,24 @@
 /* WooCommerce > Dropi Chile. */
-.dropi-chile-filters,
+.dropi-chile-filters__row,
 .dropi-chile-communes__filters {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
 	margin: 16px 0;
+}
+
+/* Catálogo: dos filas de filtros. */
+.dropi-chile-filters {
+	margin: 16px 0;
+}
+
+.dropi-chile-filters .dropi-chile-filters__row {
+	margin: 0 0 8px;
+}
+
+.dropi-chile-filters select {
+	max-width: 16em;
 }
 
 .dropi-chile-filters input[type="search"],
@@ -96,7 +109,27 @@
 	width: 9em;
 }
 
-/* Montos en pesos (Ajustes). */
-.dropi-chile-money.small-text {
-	width: 8em;
+/* Montos en pesos: «$» pegado al campo (Admin::money_input). */
+.dropi-chile-money {
+	display: inline-flex;
+	align-items: stretch;
+}
+
+.dropi-chile-money__sign {
+	display: inline-flex;
+	align-items: center;
+	padding: 0 8px;
+	border: 1px solid #8c8f94;
+	border-right: 0;
+	border-radius: 4px 0 0 4px;
+	background: #f6f7f7;
+	color: #50575e;
+}
+
+.dropi-chile-money .dropi-chile-money__input {
+	width: 10em;
+	margin: 0;
+	border-radius: 0 4px 4px 0;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
 }

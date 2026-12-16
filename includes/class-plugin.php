@@ -54,6 +54,7 @@ final class Plugin {
 			require_once DROPI_CHILE_DIR . 'includes/class-admin.php';
 			require_once DROPI_CHILE_DIR . 'includes/class-settings-screen.php';
 			require_once DROPI_CHILE_DIR . 'includes/class-catalog-screen.php';
+			require_once DROPI_CHILE_DIR . 'includes/class-imported-screen.php';
 			require_once DROPI_CHILE_DIR . 'includes/class-communes-screen.php';
 			Admin::init();
 		}

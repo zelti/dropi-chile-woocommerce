@@ -34,7 +34,7 @@ final class Settings {
 	/**
 	 * Default values.
 	 *
-	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool}
+	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -52,7 +52,7 @@ final class Settings {
 	/**
 	 * All settings, with defaults for the missing ones.
 	 *
-	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool}
+	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int}
 	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, array() );
@@ -85,15 +85,24 @@ final class Settings {
 	public static function save( array $input ): void {
 		$settings = array(
 			'min_margin'        => min( 90, max( 0, absint( $input['min_margin'] ?? 0 ) ) ),
-			'shipping_estimate' => absint( $input['shipping_estimate'] ?? 0 ),
+			'shipping_estimate' => self::amount( $input['shipping_estimate'] ?? 0 ),
 			'initial_status'    => in_array( $input['initial_status'] ?? '', self::STATUSES, true ) ? $input['initial_status'] : 'PENDIENTE',
 			'order_mode'        => in_array( $input['order_mode'] ?? '', self::ORDER_MODES, true ) ? $input['order_mode'] : 'off',
 			'notify_email'      => sanitize_email( (string) ( $input['notify_email'] ?? '' ) ),
 			'commune_field'     => ! empty( $input['commune_field'] ),
 			'tracking'          => ! empty( $input['tracking'] ),
-			'low_balance'       => absint( $input['low_balance'] ?? 0 ),
+			'low_balance'       => self::amount( $input['low_balance'] ?? 0 ),
 		);
 		update_option( self::OPTION, $settings, true );
+	}
+
+	/**
+	 * Whole pesos from a money field: «20.000», «$ 20000» and 20000 all give 20000.
+	 *
+	 * @param mixed $value Raw value.
+	 */
+	public static function amount( $value ): int {
+		return absint( preg_replace( '/\D/', '', is_scalar( $value ) ? (string) $value : '' ) );
 	}
 
 	/*

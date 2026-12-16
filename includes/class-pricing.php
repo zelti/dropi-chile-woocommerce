@@ -77,4 +77,29 @@ final class Pricing {
 	public static function format_margin( ?float $margin ): string {
 		return null === $margin ? '—' : number_format_i18n( $margin * 100, 0 ) . ' %';
 	}
+
+	/**
+	 * Lowest Dropi cost and margin of an imported product (all its variations).
+	 *
+	 * @param \WC_Product $product Product.
+	 * @return array{cost: int|null, varies: bool, margin: float|null}
+	 */
+	public static function summary( \WC_Product $product ): array {
+		$items   = $product->is_type( 'variable' ) ? array_filter( array_map( 'wc_get_product', $product->get_children() ) ) : array( $product );
+		$costs   = array();
+		$margins = array();
+		foreach ( $items as $item ) {
+			$cost    = (int) $item->get_meta( Importer::META_COST );
+			$costs[] = $cost;
+			$margin  = self::margin( (float) $item->get_price(), $cost );
+			if ( null !== $margin ) {
+				$margins[] = $margin;
+			}
+		}
+		return array(
+			'cost'   => $costs ? min( $costs ) : null,
+			'varies' => count( array_unique( $costs ) ) > 1,
+			'margin' => $margins ? min( $margins ) : null,
+		);
+	}
 }

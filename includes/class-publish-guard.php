@@ -377,18 +377,8 @@ final class Publish_Guard {
 			return;
 		}
 
-		$items   = $product->is_type( 'variable' ) ? array_filter( array_map( 'wc_get_product', $product->get_children() ) ) : array( $product );
-		$costs   = array();
-		$margins = array();
-		foreach ( $items as $item ) {
-			$cost    = (int) $item->get_meta( Importer::META_COST );
-			$costs[] = $cost;
-			$margin  = Pricing::margin( (float) $item->get_price(), $cost );
-			if ( null !== $margin ) {
-				$margins[] = $margin;
-			}
-		}
-		if ( ! $costs ) {
+		$summary = Pricing::summary( $product );
+		if ( null === $summary['cost'] ) {
 			echo '<span aria-hidden="true">—</span>';
 			return;
 		}
@@ -397,7 +387,7 @@ final class Publish_Guard {
 			echo '<strong class="dropi-chile-low">' . esc_html__( 'Revisar', 'dropi-chile-woocommerce' ) . '</strong><br>';
 		}
 
-		$margin = $margins ? min( $margins ) : null;
+		$margin = $summary['margin'];
 		$low    = null === $margin || $margin < Pricing::min_margin();
 		printf(
 			'%1$s<br><span class="%2$s">%3$s</span>',
@@ -405,7 +395,7 @@ final class Publish_Guard {
 				sprintf(
 					/* translators: %s: cost. */
 					__( 'Costo %s', 'dropi-chile-woocommerce' ),
-					html_entity_decode( wp_strip_all_tags( wc_price( min( $costs ) ) ) ) . ( count( array_unique( $costs ) ) > 1 ? '+' : '' )
+					html_entity_decode( wp_strip_all_tags( wc_price( $summary['cost'] ) ) ) . ( $summary['varies'] ? '+' : '' )
 				)
 			),
 			esc_attr( $low ? 'dropi-chile-low' : '' ),
