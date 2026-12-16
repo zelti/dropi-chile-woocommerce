@@ -56,7 +56,7 @@ final class Coverage {
 	/**
 	 * The coverage table: source, date, carriers and communes (see data/coverage.php).
 	 *
-	 * @return array{source: string, date: string, carriers: array<int, array{cod_max: int, max_kg: float, national: bool}>, communes: array<string, string>}
+	 * @return array{source: string, date: string, carriers: array<int, array{name?: string, cod_max: int, max_kg: float, national: bool}>, communes: array<string, string>}
 	 */
 	public static function data(): array {
 		if ( null === self::$data ) {
