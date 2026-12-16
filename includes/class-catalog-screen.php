@@ -172,6 +172,30 @@ final class Catalog_Screen {
 
 		$products = array_map( array( Importer::class, 'normalize' ), array_filter( $results, 'is_array' ) );
 		$imported = Importer::find_many( array_column( $products, 'id' ) );
+		$shown    = count( $results );
+		if ( $shown ) {
+			$last = $start + $shown;
+			if ( null === $found['next'] && 0 === $start ) {
+				/* translators: %d: number of products. */
+				$range = sprintf( _n( '%d producto.', '%d productos.', $shown, 'dropi-chile-woocommerce' ), $shown );
+			} elseif ( null === $found['next'] ) {
+				$range = sprintf(
+					/* translators: 1: first row, 2: last row, 3: total. */
+					__( 'Productos %1$d–%2$d de %3$d.', 'dropi-chile-woocommerce' ),
+					$start + 1,
+					$last,
+					$last
+				);
+			} else {
+				$range = sprintf(
+					/* translators: 1: first row, 2: last row. */
+					__( 'Productos %1$d–%2$d; hay más. Dropi no informa el total de una búsqueda.', 'dropi-chile-woocommerce' ),
+					$start + 1,
+					$last
+				);
+			}
+			printf( '<p class="dropi-chile-muted">%s</p>', esc_html( $range ) );
+		}
 		?>
 		<table class="widefat striped dropi-chile-catalog">
 			<thead>
