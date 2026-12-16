@@ -21,10 +21,6 @@ class Shipping_Method extends WC_Shipping_Method {
 
 	const ID = 'dropi_chile';
 
-	/**
-	 * Wiilog's id in Dropi: it takes no cards on delivery.
-	 */
-	const WIILOG = 6;
 
 	/**
 	 * Constructor.
@@ -94,17 +90,6 @@ class Shipping_Method extends WC_Shipping_Method {
 				'description' => __( 'El envío se calcula antes de elegir cómo pagar. Con pago al recibir Dropi cobra unos $1.700 más.', 'dropi-chile-woocommerce' ),
 				'desc_tip'    => true,
 			),
-			'carriers'   => array(
-				'title'       => __( 'Transportadora', 'dropi-chile-woocommerce' ),
-				'type'        => 'select',
-				'default'     => 'choose',
-				'options'     => array(
-					'choose'   => __( 'El cliente elige (la más barata viene marcada)', 'dropi-chile-woocommerce' ),
-					'cheapest' => __( 'Siempre la más barata', 'dropi-chile-woocommerce' ),
-				),
-				'description' => __( 'Con «Envío por bodega» activo, cada envío de Dropi muestra una opción por transportadora que llega a la comuna. La elegida se manda a Dropi con el pedido.', 'dropi-chile-woocommerce' ),
-				'desc_tip'    => true,
-			),
 			'fallback'   => array(
 				'title'             => __( 'Si Dropi no responde', 'dropi-chile-woocommerce' ),
 				'type'              => 'number',
@@ -147,7 +132,6 @@ class Shipping_Method extends WC_Shipping_Method {
 			'fallback'   => absint( $this->get_option( 'fallback' ) ),
 			'store_cost' => absint( $this->get_option( 'store_cost' ) ),
 			'cod'        => 'online' !== $this->get_option( 'cod' ),
-			'choose'     => 'cheapest' !== $this->get_option( 'carriers' ),
 		);
 	}
 
@@ -191,15 +175,18 @@ class Shipping_Method extends WC_Shipping_Method {
 			$meta[ __( 'Paquetes', 'dropi-chile-woocommerce' ) ] = (string) count( $price['packages'] );
 		}
 
-		// One package of Dropi (one shipment per warehouse): one rate per carrier.
+		// One package of Dropi (one shipment per warehouse): its carrier in the name, or one
+		// rate per carrier when the customer chooses (Ajustes > Transportadoras).
 		$only = 1 === count( $price['packages'] ) ? $price['packages'][0] : null;
-		if ( $only && $only['dropi'] && count( $only['options'] ) > 1 && $this->rules()['choose'] && ! $price['free'] && isset( $package['dropi_chile_key'] ) ) {
-			foreach ( $only['options'] as $carrier => $option ) {
+		if ( $only && $only['dropi'] && $only['carrier'] && isset( $package['dropi_chile_key'] ) ) {
+			$choose  = 'choose' === Settings::get( 'carrier_mode' ) && ! $price['free'];
+			$options = $choose ? $only['options'] : array( $only['carrier'] => $only['options'][ $only['carrier'] ] );
+			foreach ( $options as $carrier => $option ) {
 				$this->add_rate(
 					array(
 						'id'        => $this->get_rate_id( (string) $carrier ),
-						'label'     => $this->carrier_label( (int) $carrier, $option['name'] ),
-						'cost'      => $option['paid'],
+						'label'     => $this->carrier_label( (int) $carrier ),
+						'cost'      => $choose ? $option['paid'] : $only['paid'],
 						'taxes'     => false,
 						'package'   => $package,
 						'meta_data' => $meta + self::carrier_meta( array( $only['key'] => (int) $carrier ), $option['name'] ),
@@ -230,17 +217,16 @@ class Shipping_Method extends WC_Shipping_Method {
 	}
 
 	/**
-	 * Name of a carrier's rate, with what the customer should know.
+	 * Name of a carrier's rate: «Blue Express · al recibir: efectivo o tarjeta» (how it is
+	 * paid at the door only when the zone quotes payment on delivery).
 	 *
-	 * @param int    $carrier Dropi id.
-	 * @param string $name    Name.
+	 * @param int $carrier Dropi id.
 	 */
-	private function carrier_label( int $carrier, string $name ): string {
-		if ( self::WIILOG === $carrier && $this->rules()['cod'] ) {
-			/* translators: %s: carrier. */
-			return sprintf( __( '%s (al recibir, solo efectivo o transferencia)', 'dropi-chile-woocommerce' ), $name );
-		}
-		return $name;
+	private function carrier_label( int $carrier ): string {
+		$name     = Carriers::name( $carrier );
+		$payments = $this->rules()['cod'] ? Carriers::payments( $carrier ) : '';
+		/* translators: 1: carrier, 2: ways to pay on delivery («efectivo o tarjeta»). */
+		return '' !== $payments ? sprintf( __( '%1$s · al recibir: %2$s', 'dropi-chile-woocommerce' ), $name, $payments ) : $name;
 	}
 
 	/**

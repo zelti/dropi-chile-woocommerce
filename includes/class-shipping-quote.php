@@ -165,7 +165,8 @@ final class Shipping_Quote {
 						);
 					}
 					uasort( $options, static fn( $a, $b ) => $a['cost'] <=> $b['cost'] );
-					$carrier = (int) array_key_first( $options );
+					$carrier = self::preferred( array_keys( $options ), $rules['cod'] );
+					$options = array( $carrier => $options[ $carrier ] ) + $options; // The default goes first.
 					$cost    = $options[ $carrier ]['cost'];
 					$paid    = $options[ $carrier ]['paid'];
 				}
@@ -188,6 +189,24 @@ final class Shipping_Quote {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * The carrier a package goes with unless the customer picks another: the cheapest, or with
+	 * «Preferir efectivo y tarjeta» and payment on delivery, the cheapest that takes both.
+	 *
+	 * @param int[] $ids Carriers, cheapest first.
+	 * @param bool  $cod Quoted as payment on delivery.
+	 */
+	public static function preferred( array $ids, bool $cod ): int {
+		if ( $cod && Settings::get( 'carrier_cash_card' ) ) {
+			foreach ( $ids as $id ) {
+				if ( Carriers::cash_and_card( (int) $id ) ) {
+					return (int) $id;
+				}
+			}
+		}
+		return (int) reset( $ids );
 	}
 
 	/**
@@ -335,22 +354,31 @@ final class Shipping_Quote {
 			set_transient( $key, array( 'carriers' => $quoted ), self::TTL );
 		}
 
-		$coverage = Coverage::carriers( $cut, $cod );
-		$options  = array();
+		$serving = Coverage::carriers( $cut, $cod );
+		$table   = Coverage::table_ids();
+		$known   = isset( Coverage::data()['communes'][ $cut ] );
+		$options = array();
 		foreach ( $quoted as $id => $carrier ) {
-			$id    = (int) $id;
-			$known = $coverage[ $id ] ?? null;
-			if ( $coverage && ! $known ) {
+			$id  = (int) $id;
+			$own = Carriers::get( $id );
+			if ( ! $own ) {
+				Carriers::seen( $id, (string) $carrier['name'] );
+				continue; // Not in the store's list.
+			}
+			if ( ! $own['active'] ) {
+				continue;
+			}
+			if ( $known && in_array( $id, $table, true ) && ! isset( $serving[ $id ] ) ) {
 				continue; // The spreadsheet says it does not deliver there that way.
 			}
-			$limit = array_filter( array( (int) ( $known['cod_max'] ?? 0 ), (int) $carrier['cod_max'] ) );
+			$limit = array_filter( array( (int) $own['cod_max'], (int) $carrier['cod_max'] ) );
 			if ( $cod && $limit && $value + (int) $carrier['price'] > min( $limit ) ) {
 				continue; // It cannot collect that much.
 			}
 			$options[ $id ] = array(
-				'name'   => $known ? $known['name'] : (string) $carrier['name'],
+				'name'   => $own['name'],
 				'price'  => (int) $carrier['price'],
-				'max_kg' => $known ? (float) $known['max_kg'] : 0.0,
+				'max_kg' => (float) $own['max_kg'],
 			);
 		}
 		if ( ! $options ) {

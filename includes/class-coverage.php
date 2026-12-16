@@ -67,11 +67,22 @@ final class Coverage {
 			 *
 			 * @param array $data Same shape as data/coverage.php.
 			 */
-			$data       = (array) apply_filters( 'dropi_chile_coverage', $data );
+			$data     = (array) apply_filters( 'dropi_chile_coverage', $data );
+			$carriers = (array) ( $data['carriers'] ?? array() );
+			// Name, limits and whether it is used come from the store's list (Carriers): the
+			// table only says where each column delivers.
+			foreach ( $carriers as $column => $carrier ) {
+				$own = Carriers::get( (int) ( $carrier['dropi_id'] ?? 0 ) );
+				if ( $own ) {
+					$carriers[ $column ] = array_merge( (array) $carrier, array_intersect_key( $own, array_flip( array( 'name', 'cod_max', 'max_kg', 'active' ) ) ) );
+				} else {
+					$carriers[ $column ]['active'] = empty( $carrier['dropi_id'] ); // An unknown column still counts.
+				}
+			}
 			self::$data = array(
 				'source'   => (string) ( $data['source'] ?? '' ),
 				'date'     => (string) ( $data['date'] ?? '' ),
-				'carriers' => (array) ( $data['carriers'] ?? array() ),
+				'carriers' => $carriers,
 				'communes' => (array) ( $data['communes'] ?? array() ),
 			);
 		}
@@ -90,7 +101,7 @@ final class Coverage {
 		$result   = array(
 			'carriers'     => 0,
 			'cod_carriers' => 0,
-			'total'        => count( $data['carriers'] ),
+			'total'        => count( array_filter( $data['carriers'], static fn( $carrier ) => ! empty( $carrier['active'] ) ) ),
 			'cod_max'      => 0,
 			'max_kg'       => 0.0,
 		);
@@ -99,7 +110,7 @@ final class Coverage {
 			$cod      = '1' === substr( $code, $position, 1 );
 			$no_cod   = '1' === substr( $code, $position + 1, 1 );
 			$position = $position + 2;
-			if ( ! $cod && ! $no_cod ) {
+			if ( ( ! $cod && ! $no_cod ) || empty( $carrier['active'] ) ) {
 				continue;
 			}
 			++$result['carriers'];
@@ -113,17 +124,12 @@ final class Coverage {
 	}
 
 	/**
-	 * Name of a carrier by its Dropi id («Blue Express»), or the id when unknown.
+	 * Dropi ids the coverage table has a column for (others are not filtered by commune).
 	 *
-	 * @param int $id Dropi id.
+	 * @return int[]
 	 */
-	public static function carrier_name( int $id ): string {
-		foreach ( self::data()['carriers'] as $carrier ) {
-			if ( (int) ( $carrier['dropi_id'] ?? 0 ) === $id ) {
-				return (string) $carrier['name'];
-			}
-		}
-		return (string) $id;
+	public static function table_ids(): array {
+		return array_values( array_filter( array_map( static fn( $carrier ) => (int) ( $carrier['dropi_id'] ?? 0 ), self::data()['carriers'] ) ) );
 	}
 
 	/**
@@ -147,7 +153,7 @@ final class Coverage {
 			$serves   = '1' === substr( $code, $position + ( $cod ? 0 : 1 ), 1 );
 			$position = $position + 2;
 			$id       = (int) ( $carrier['dropi_id'] ?? 0 );
-			if ( $serves && $id > 0 ) {
+			if ( $serves && $id > 0 && ! empty( $carrier['active'] ) ) {
 				$result[ $id ] = array(
 					'name'    => (string) ( $carrier['name'] ?? '' ),
 					'cod_max' => (int) ( $carrier['cod_max'] ?? 0 ),

@@ -34,7 +34,7 @@ final class Settings {
 	/**
 	 * Default values.
 	 *
-	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string, calculator: bool, split_packages: bool}
+	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string, calculator: bool, split_packages: bool, carrier_mode: string, carrier_cash_card: bool}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -49,13 +49,15 @@ final class Settings {
 			'sku_prefix'        => '',
 			'calculator'        => true,
 			'split_packages'    => true,
+			'carrier_mode'      => 'cheapest',
+			'carrier_cash_card' => true,
 		);
 	}
 
 	/**
 	 * All settings, with defaults for the missing ones.
 	 *
-	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string, calculator: bool, split_packages: bool}
+	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string, calculator: bool, split_packages: bool, carrier_mode: string, carrier_cash_card: bool}
 	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, array() );
@@ -98,6 +100,8 @@ final class Settings {
 			'sku_prefix'        => self::sku_prefix( (string) ( $input['sku_prefix'] ?? '' ) ),
 			'calculator'        => ! empty( $input['calculator'] ),
 			'split_packages'    => ! empty( $input['split_packages'] ),
+			'carrier_mode'      => in_array( $input['carrier_mode'] ?? '', array( 'cheapest', 'choose' ), true ) ? $input['carrier_mode'] : 'cheapest',
+			'carrier_cash_card' => ! empty( $input['carrier_cash_card'] ),
 		);
 		update_option( self::OPTION, $settings, true );
 	}

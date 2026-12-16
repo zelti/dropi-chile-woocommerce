@@ -538,7 +538,7 @@ final class Orders {
 			);
 			if ( ! empty( $payload['distributionCompany']['id'] ) ) {
 				/* translators: %s: carrier. */
-				$summary .= ', ' . sprintf( __( 'transportadora %s', 'dropi-chile-woocommerce' ), Coverage::carrier_name( (int) $payload['distributionCompany']['id'] ) );
+				$summary .= ', ' . sprintf( __( 'transportadora %s', 'dropi-chile-woocommerce' ), Carriers::name( (int) $payload['distributionCompany']['id'] ) );
 			}
 
 			if ( $dry ) {

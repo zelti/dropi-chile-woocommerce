@@ -68,8 +68,9 @@ final class Shipping_Packages {
 						'dropi_chile_key'    => $key,
 						'dropi_chile_dropi'  => $source['dropi'],
 						'dropi_chile_origin' => $source['origin'],
-						// Part of WooCommerce's cache key: rates are worked out again after an update.
-						'dropi_chile_rates'  => DROPI_CHILE_VERSION . '.' . self::RATES,
+						// Part of WooCommerce's cache key: rates are worked out again after an update
+						// or a change of the carrier settings.
+						'dropi_chile_rates'  => self::rates_version(),
 					)
 				);
 			}
@@ -82,6 +83,21 @@ final class Shipping_Packages {
 		// Dropi first, the store's own last: a stable order for the checkout.
 		uasort( $groups, static fn( $a, $b ) => (int) $b['dropi_chile_dropi'] <=> (int) $a['dropi_chile_dropi'] );
 		return array_values( $groups );
+	}
+
+	/**
+	 * Version of the rates: plugin, shape and carrier settings.
+	 */
+	public static function rates_version(): string {
+		return DROPI_CHILE_VERSION . '.' . self::RATES . '.' . md5(
+			(string) wp_json_encode(
+				array(
+					Settings::get( 'carrier_mode' ),
+					Settings::get( 'carrier_cash_card' ),
+					Carriers::all(),
+				)
+			)
+		);
 	}
 
 	/**

@@ -44,6 +44,7 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-tracking.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-order-list.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-warehouses.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-carriers.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-shipping-quote.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-shipping-calculator.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-shipping-packages.php';
