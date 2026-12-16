@@ -155,6 +155,17 @@ final class Settings_Screen {
 				</tr>
 			</table>
 
+			<h2><?php esc_html_e( 'Productos', 'dropi-chile-woocommerce' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="dropi-chile-sku-prefix"><?php esc_html_e( 'Prefijo del SKU', 'dropi-chile-woocommerce' ); ?></label></th>
+					<td>
+						<input type="text" class="small-text" id="dropi-chile-sku-prefix" name="dropi_chile[sku_prefix]" value="<?php echo esc_attr( (string) $settings['sku_prefix'] ); ?>" maxlength="20" pattern="[A-Za-z0-9._\-]*" placeholder="CC-" aria-describedby="dropi-chile-sku-help">
+						<p class="description" id="dropi-chile-sku-help"><?php esc_html_e( 'Con un prefijo, el SKU de cada producto importado es el prefijo más el id de Dropi (por ejemplo «CC-210559»; las variaciones suman su id: «CC-210559-88»). Vacío, se usa el SKU del proveedor, que puede repetirse entre proveedores. Solo cambia los productos que se importen sin SKU; el del proveedor queda guardado igual.', 'dropi-chile-woocommerce' ); ?></p>
+					</td>
+				</tr>
+			</table>
+
 			<h2><?php esc_html_e( 'Pedidos', 'dropi-chile-woocommerce' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>

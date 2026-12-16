@@ -205,8 +205,8 @@ final class Api {
 	 * checked against the API. Its `category` filter does not work (always empty).
 	 *
 	 * @param array{keywords?: string, in_stock?: bool, verified?: bool, supplier?: int, min?: int, max?: int} $filters Filters.
-	 * @param int                                                                             $start   First row, from 0.
-	 * @param int                                                                             $size    Rows.
+	 * @param int                                                                                              $start   First row, from 0.
+	 * @param int                                                                                              $size    Rows.
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
 	public static function search( array $filters, int $start = 0, int $size = 20 ) {

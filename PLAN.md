@@ -222,6 +222,7 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 - Sin filtro de categoría: el filtro `category` de la documentación no funciona (en lista siempre 0 resultados, como número lo ignora) y probar otros nombres da error. Filtrar en el plugin leyendo páginas tardaba unos 3 s por consulta; el dueño pidió no forzarlo.
 - Sin lista de proveedores ni de bodegas en la API (404 o «sin permiso»; `warehouse_id` filtra por bodega, pero `warehouses/` da 404 en Chile): el filtro ofrece los proveedores que aparecieron en búsquedas (opción `dropi_chile_suppliers`).
 - Pestaña «Importados»: productos de la tienda que vienen de Dropi, con proveedor, estado, costo, precio, margen, stock y última revisión; filtros por texto, proveedor, estado y «hay que revisar».
+- SKU: con «Prefijo del SKU» en Ajustes, los productos importados toman prefijo + id de Dropi (`CC-210559`, variaciones `CC-210559-88`): único y fácil de cruzar con Dropi. Sin prefijo, el SKU del proveedor (puede repetirse). El del proveedor queda en `_dropi_chile_supplier_sku`. Los pedidos a Dropi van por id, no por SKU.
 - Montos en pesos de los Ajustes y del catálogo con «$» y separador de miles (`Admin::money_input`, `assets/js/admin-money.js`); se guardan solo los dígitos (`Settings::amount`).
 
 ## Preguntas abiertas para Dropi

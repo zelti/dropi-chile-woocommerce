@@ -34,7 +34,7 @@ final class Settings {
 	/**
 	 * Default values.
 	 *
-	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int}
+	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -46,13 +46,14 @@ final class Settings {
 			'commune_field'     => true,
 			'tracking'          => false,
 			'low_balance'       => 20000,
+			'sku_prefix'        => '',
 		);
 	}
 
 	/**
 	 * All settings, with defaults for the missing ones.
 	 *
-	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int}
+	 * @return array{min_margin: int, shipping_estimate: int, initial_status: string, order_mode: string, notify_email: string, commune_field: bool, tracking: bool, low_balance: int, sku_prefix: string}
 	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, array() );
@@ -92,8 +93,18 @@ final class Settings {
 			'commune_field'     => ! empty( $input['commune_field'] ),
 			'tracking'          => ! empty( $input['tracking'] ),
 			'low_balance'       => self::amount( $input['low_balance'] ?? 0 ),
+			'sku_prefix'        => self::sku_prefix( (string) ( $input['sku_prefix'] ?? '' ) ),
 		);
 		update_option( self::OPTION, $settings, true );
+	}
+
+	/**
+	 * SKU prefix: letters, digits, «-», «_» and «.», at most 20.
+	 *
+	 * @param string $value Raw value.
+	 */
+	public static function sku_prefix( string $value ): string {
+		return substr( (string) preg_replace( '/[^A-Za-z0-9._-]/', '', sanitize_text_field( $value ) ), 0, 20 );
 	}
 
 	/**

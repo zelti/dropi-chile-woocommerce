@@ -203,6 +203,11 @@ final class Imported_Screen {
 					<?php
 					/* translators: 1: SKU, 2: Dropi id. */
 					echo esc_html( sprintf( __( 'SKU %1$s · id %2$d', 'dropi-chile-woocommerce' ), '' !== $product->get_sku() ? $product->get_sku() : '—', $dropi_id ) );
+					$supplier_sku = (string) $product->get_meta( Importer::META_SUPPLIER_SKU );
+					if ( '' !== $supplier_sku && $supplier_sku !== $product->get_sku() ) {
+						/* translators: %s: supplier's SKU. */
+						echo esc_html( ' · ' . sprintf( __( 'SKU del proveedor %s', 'dropi-chile-woocommerce' ), $supplier_sku ) );
+					}
 					?>
 					· <a href="<?php echo esc_url( Admin::url( Catalog_Screen::TAB, array( 'product' => (string) $dropi_id ) ) ); ?>"><?php esc_html_e( 'Ver en Dropi', 'dropi-chile-woocommerce' ); ?></a>
 				</span>

@@ -33,6 +33,7 @@ final class Importer {
 	const META_VARIATION_ID  = '_dropi_chile_variation_id';
 	const META_SUPPLIER_ID   = '_dropi_chile_supplier_id';
 	const META_SUPPLIER_NAME = '_dropi_chile_supplier_name';
+	const META_SUPPLIER_SKU  = '_dropi_chile_supplier_sku';
 	const META_WAREHOUSE_ID  = '_dropi_chile_warehouse_id';
 	const META_COST          = '_dropi_chile_cost';
 	const META_SUGGESTED     = '_dropi_chile_suggested_price';
@@ -279,12 +280,14 @@ final class Importer {
 		$is_new = ! $product->get_id();
 		$notes  = array();
 
-		if ( '' !== $data['sku'] && '' === $product->get_sku() ) {
+		$product->update_meta_data( self::META_SUPPLIER_SKU, $data['sku'] );
+		$sku = self::sku( $data['sku'], $data['id'] );
+		if ( '' !== $sku && '' === $product->get_sku() ) {
 			try {
-				$product->set_sku( $data['sku'] );
+				$product->set_sku( $sku );
 			} catch ( WC_Data_Exception $e ) {
 				/* translators: %s: SKU. */
-				$notes[] = sprintf( __( 'El SKU %s ya lo usa otro producto: quedó sin SKU.', 'dropi-chile-woocommerce' ), $data['sku'] );
+				$notes[] = sprintf( __( 'El SKU %s ya lo usa otro producto: quedó sin SKU.', 'dropi-chile-woocommerce' ), $sku );
 			}
 		}
 
@@ -316,7 +319,7 @@ final class Importer {
 		$product_id = $product->save();
 
 		if ( 'variable' === $data['type'] ) {
-			self::save_variations( $product_id, $data['variations'], $price );
+			self::save_variations( $product_id, $data['id'], $data['variations'], $price );
 			WC_Product_Variable::sync( $product_id );
 		}
 
@@ -387,13 +390,30 @@ final class Importer {
 	}
 
 	/**
+	 * SKU for the store: with a prefix in the settings, the prefix and the Dropi id (and the
+	 * variation's, «CC-210559-88»), which never clash; without one, the supplier's SKU.
+	 *
+	 * @param string $supplier_sku Supplier's SKU.
+	 * @param int    $dropi_id     Dropi product id.
+	 * @param int    $variation_id Dropi variation id, 0 for the product.
+	 */
+	public static function sku( string $supplier_sku, int $dropi_id, int $variation_id = 0 ): string {
+		$prefix = (string) Settings::get( 'sku_prefix' );
+		if ( '' === $prefix || ! $dropi_id ) {
+			return $supplier_sku;
+		}
+		return $prefix . $dropi_id . ( $variation_id ? '-' . $variation_id : '' );
+	}
+
+	/**
 	 * Creates or updates the variations, matched by their Dropi id.
 	 *
 	 * @param int                              $product_id Parent product.
+	 * @param int                              $dropi_id   Dropi product id.
 	 * @param array<int, array<string, mixed>> $variations Normalized variations.
 	 * @param int                              $price      Price for new variations.
 	 */
-	private static function save_variations( int $product_id, array $variations, int $price ): void {
+	private static function save_variations( int $product_id, int $dropi_id, array $variations, int $price ): void {
 		$existing = array();
 		foreach ( wc_get_products(
 			array(
@@ -421,9 +441,11 @@ final class Importer {
 			}
 			$variation->set_attributes( $attributes );
 
-			if ( '' !== $data['sku'] && '' === $variation->get_sku() ) {
+			$variation->update_meta_data( self::META_SUPPLIER_SKU, $data['sku'] );
+			$sku = self::sku( $data['sku'], $dropi_id, $data['id'] );
+			if ( '' !== $sku && '' === $variation->get_sku() ) {
 				try {
-					$variation->set_sku( $data['sku'] );
+					$variation->set_sku( $sku );
 				} catch ( WC_Data_Exception $e ) {
 					unset( $e ); // Leaves the variation without SKU.
 				}
