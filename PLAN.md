@@ -159,6 +159,7 @@ En la lista de productos hay una columna con el costo en Dropi y el margen real.
 - El pago contra entrega (pasarela `cod`, filtro `dropi_chile_cod_gateways`) se quita con `woocommerce_available_payment_gateways`; vale para el checkout por bloques (la Store API lo valida también al pagar) y el clásico.
 - Los bloqueos son errores del carrito (`woocommerce_store_api_cart_errors`; clásico: `woocommerce_after_checkout_validation`): el checkout por bloques los muestra en cuanto el cliente elige la comuna.
 - El monto que se compara con el máximo a recaudar es el de cada proveedor más el despacho completo (cota alta). El peso máximo por paquete es 3 kg (filtro `dropi_chile_max_package_kg`); un producto sin peso cuenta 0.
+- Transportadoras de la planilla (numeradas, sin nombre): 1 y 2 a todo Chile hasta 3 kg; 3 solo en 35 comunas de Santiago hasta 3 kg (recauda hasta $100.000); 4 en 38 comunas de Santiago hasta 10 kg. La 4 es **Wiilog** (lo confirmó el dueño de Casa Copihue el 2026-12-16). Las demás (Blue Express, Veloces, Starken) están por confirmar con Dropi. Con esto, un paquete de más de 3 kg solo podría ir dentro de Santiago.
 - La comuna sale del campo del plugin, del filtro `dropi_chile_customer_commune` (otro plugin de comunas; Casa Copihue lo usa) o de «Ciudad».
 
 ## Fase 4: pedidos
