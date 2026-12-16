@@ -44,6 +44,7 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-tracking.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-order-list.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-warehouses.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-shipping-quote.php';
 
 		Communes::init();
 		Publish_Guard::init();

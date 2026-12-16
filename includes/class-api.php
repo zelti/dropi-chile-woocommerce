@@ -51,10 +51,11 @@ final class Api {
 	 * @param string                    $method HTTP method.
 	 * @param string                    $path   Path below the base URL, e.g. products/index.
 	 * @param array<string, mixed>|null $body   JSON body.
-	 * @param bool                      $retry  Whether the call may be repeated safely (reads).
+	 * @param bool                      $retry   Whether the call may be repeated safely (reads).
+	 * @param int                       $timeout Seconds to wait; 0 for the default (TIMEOUT).
 	 * @return array<string, mixed>|WP_Error Decoded response; its `objects` hold the data.
 	 */
-	public static function request( string $method, string $path, ?array $body = null, bool $retry = true ) {
+	public static function request( string $method, string $path, ?array $body = null, bool $retry = true, int $timeout = 0 ) {
 		$token = Settings::token();
 		if ( '' === $token ) {
 			return new WP_Error( 'dropi_chile_no_token', __( 'Falta el token de Dropi. Agrégalo en WooCommerce > Dropi Chile > Ajustes.', 'dropi-chile-woocommerce' ) );
@@ -62,7 +63,7 @@ final class Api {
 
 		$args = array(
 			'method'      => $method,
-			'timeout'     => self::TIMEOUT,
+			'timeout'     => $timeout > 0 ? $timeout : self::TIMEOUT,
 			'redirection' => 0,
 			'sslverify'   => true,
 			'user-agent'  => self::user_agent(),
