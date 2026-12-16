@@ -15,9 +15,10 @@ use WP_REST_Response;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * «Se despacha desde Santiago» and «Calcula el envío»: the customer picks region and commune
- * and sees what shipping that product costs, with the same quote and rules as the checkout
- * (the «Envío Dropi» method of the zone).
+ * One line on the product page, «Se despacha desde Santiago · Calcular envío», that opens a
+ * dialog where the customer picks region and commune and sees what shipping that product
+ * costs; the line then shows the price («Envío a Maipú: $3.712 · Cambiar»). Same quote and
+ * rules as the checkout (the «Envío Dropi» method of the zone).
  *
  * Shown after the add to cart form (block themes: `woocommerce/add-to-cart-with-options` or
  * `woocommerce/add-to-cart-form`; classic:
@@ -111,30 +112,47 @@ final class Shipping_Calculator {
 		ob_start();
 		?>
 		<div class="dropi-chile-calc" data-product="<?php echo esc_attr( (string) $product->get_id() ); ?>">
-			<?php if ( '' !== $origin ) : ?>
-				<p class="dropi-chile-calc__origin">
-					<?php
-					/* translators: %s: city the product ships from. */
-					echo esc_html( sprintf( __( 'Se despacha desde %s', 'dropi-chile-woocommerce' ), $origin ) );
-					?>
-				</p>
-			<?php endif; ?>
-			<fieldset class="dropi-chile-calc__form">
-				<legend class="dropi-chile-calc__title"><?php esc_html_e( 'Calcula el envío', 'dropi-chile-woocommerce' ); ?></legend>
-				<label for="<?php echo esc_attr( $uid . '-region' ); ?>"><?php esc_html_e( 'Región', 'dropi-chile-woocommerce' ); ?></label>
-				<select id="<?php echo esc_attr( $uid . '-region' ); ?>" class="dropi-chile-calc__region">
-					<option value=""><?php esc_html_e( 'Elige tu región', 'dropi-chile-woocommerce' ); ?></option>
-					<?php foreach ( $regions as $code => $region ) : ?>
-						<option value="<?php echo esc_attr( (string) $code ); ?>"><?php echo esc_html( (string) $region['name'] ); ?></option>
-					<?php endforeach; ?>
-				</select>
-				<label for="<?php echo esc_attr( $uid . '-commune' ); ?>"><?php esc_html_e( 'Comuna', 'dropi-chile-woocommerce' ); ?></label>
-				<select id="<?php echo esc_attr( $uid . '-commune' ); ?>" class="dropi-chile-calc__commune" disabled>
-					<option value=""><?php esc_html_e( 'Elige tu comuna', 'dropi-chile-woocommerce' ); ?></option>
-				</select>
-				<button type="button" class="dropi-chile-calc__button" disabled><?php esc_html_e( 'Calcular', 'dropi-chile-woocommerce' ); ?></button>
-			</fieldset>
-			<p class="dropi-chile-calc__result" role="status" aria-live="polite"></p>
+			<p class="dropi-chile-calc__line">
+				<?php if ( '' !== $origin ) : ?>
+					<span class="dropi-chile-calc__origin">
+						<?php
+						/* translators: %s: city the product ships from. */
+						echo esc_html( sprintf( __( 'Se despacha desde %s', 'dropi-chile-woocommerce' ), $origin ) );
+						?>
+					</span>
+				<?php endif; ?>
+				<span class="dropi-chile-calc__summary" aria-live="polite"></span>
+				<button type="button" class="dropi-chile-calc__open" aria-haspopup="dialog" aria-controls="<?php echo esc_attr( $uid ); ?>"><?php esc_html_e( 'Calcular envío', 'dropi-chile-woocommerce' ); ?></button>
+			</p>
+			<dialog id="<?php echo esc_attr( $uid ); ?>" class="dropi-chile-calc__dialog" aria-labelledby="<?php echo esc_attr( $uid . '-title' ); ?>">
+				<form method="dialog" class="dropi-chile-calc__form">
+					<div class="dropi-chile-calc__head">
+						<h2 id="<?php echo esc_attr( $uid . '-title' ); ?>" class="dropi-chile-calc__title"><?php esc_html_e( 'Calcula el envío', 'dropi-chile-woocommerce' ); ?></h2>
+						<button type="submit" class="dropi-chile-calc__close" value="close" aria-label="<?php esc_attr_e( 'Cerrar', 'dropi-chile-woocommerce' ); ?>">&times;</button>
+					</div>
+					<?php if ( '' !== $origin ) : ?>
+						<p class="dropi-chile-calc__note">
+							<?php
+							/* translators: %s: city the product ships from. */
+							echo esc_html( sprintf( __( 'Se despacha desde %s.', 'dropi-chile-woocommerce' ), $origin ) );
+							?>
+						</p>
+					<?php endif; ?>
+					<label for="<?php echo esc_attr( $uid . '-region' ); ?>"><?php esc_html_e( 'Región', 'dropi-chile-woocommerce' ); ?></label>
+					<select id="<?php echo esc_attr( $uid . '-region' ); ?>" class="dropi-chile-calc__region">
+						<option value=""><?php esc_html_e( 'Elige tu región', 'dropi-chile-woocommerce' ); ?></option>
+						<?php foreach ( $regions as $code => $region ) : ?>
+							<option value="<?php echo esc_attr( (string) $code ); ?>"><?php echo esc_html( (string) $region['name'] ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<label for="<?php echo esc_attr( $uid . '-commune' ); ?>"><?php esc_html_e( 'Comuna', 'dropi-chile-woocommerce' ); ?></label>
+					<select id="<?php echo esc_attr( $uid . '-commune' ); ?>" class="dropi-chile-calc__commune" disabled>
+						<option value=""><?php esc_html_e( 'Elige tu comuna', 'dropi-chile-woocommerce' ); ?></option>
+					</select>
+					<button type="button" class="dropi-chile-calc__button" disabled><?php esc_html_e( 'Calcular', 'dropi-chile-woocommerce' ); ?></button>
+					<p class="dropi-chile-calc__result" role="status" aria-live="polite"></p>
+				</form>
+			</dialog>
 		</div>
 		<?php
 		return (string) ob_get_clean();
@@ -172,6 +190,8 @@ final class Shipping_Calculator {
 					'url'      => rest_url( self::ROUTE . '/shipping' ),
 					'communes' => $communes,
 					'texts'    => array(
+						'open'    => __( 'Calcular envío', 'dropi-chile-woocommerce' ),
+						'change'  => __( 'Cambiar', 'dropi-chile-woocommerce' ),
 						'pick'    => __( 'Elige tu comuna', 'dropi-chile-woocommerce' ),
 						'loading' => __( 'Calculando…', 'dropi-chile-woocommerce' ),
 						'error'   => __( 'No pudimos calcular el envío. Inténtalo de nuevo o revisa el costo al pagar.', 'dropi-chile-woocommerce' ),

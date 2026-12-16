@@ -1,6 +1,7 @@
 /**
  * Shipping calculator on the product page (Shipping_Calculator). No dependencies.
- * Remembers the commune in localStorage and calculates on its own the next time.
+ * A line with «Calcular envío» opens a <dialog>; the price then shows on the line. The commune
+ * is kept in localStorage and calculated on its own the next time.
  */
 ( () => {
 	const config = window.dropiChileCalc;
@@ -35,6 +36,9 @@
 	};
 
 	const setup = ( box ) => {
+		const open = box.querySelector( '.dropi-chile-calc__open' );
+		const summary = box.querySelector( '.dropi-chile-calc__summary' );
+		const dialog = box.querySelector( '.dropi-chile-calc__dialog' );
 		const region = box.querySelector( '.dropi-chile-calc__region' );
 		const commune = box.querySelector( '.dropi-chile-calc__commune' );
 		const button = box.querySelector( '.dropi-chile-calc__button' );
@@ -45,6 +49,14 @@
 			( config.communes[ code ] || [] ).forEach( ( [ cut, name ] ) => commune.add( new Option( name, cut ) ) );
 			commune.disabled = ! code;
 			button.disabled = true;
+		};
+
+		const show = ( text, ok ) => {
+			result.textContent = text;
+			if ( ok ) {
+				summary.textContent = text;
+				open.textContent = config.texts.change;
+			}
 		};
 
 		const calculate = async () => {
@@ -62,13 +74,31 @@
 			try {
 				const response = await fetch( url, { headers: { Accept: 'application/json' } } );
 				const data = await response.json();
-				result.textContent = response.ok && data.text ? data.text : config.texts.error;
+				if ( response.ok && data.text ) {
+					show( data.text, true );
+				} else {
+					show( config.texts.error, false );
+				}
 			} catch {
-				result.textContent = config.texts.error;
+				show( config.texts.error, false );
 			}
 			button.disabled = false;
 		};
 
+		open.addEventListener( 'click', () => {
+			if ( typeof dialog.showModal === 'function' ) {
+				dialog.showModal();
+			} else {
+				dialog.setAttribute( 'open', '' );
+			}
+			( region.value ? commune : region ).focus();
+		} );
+		// A click on the backdrop closes the dialog.
+		dialog.addEventListener( 'click', ( event ) => {
+			if ( event.target === dialog ) {
+				dialog.close();
+			}
+		} );
 		region.addEventListener( 'change', () => {
 			fill( region.value );
 			result.textContent = '';

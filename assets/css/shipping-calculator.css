@@ -1,40 +1,97 @@
 /*
- * Shipping calculator on the product page. Layout only: colors and fonts come from the
- * theme. The button is an outline one (the page's main button is «buy»); themes can style
- * .dropi-chile-calc__button.
+ * Shipping calculator on the product page: one line and a dialog. Layout only: colors and
+ * fonts come from the theme; themes can style the .dropi-chile-calc__* classes.
  */
 .dropi-chile-calc {
-	margin-block: 1.5em;
+	margin-block: 1em;
 }
 
-.dropi-chile-calc__origin {
-	margin-block: 0 0.75em;
+.dropi-chile-calc__line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25em 0.75em;
+	margin: 0;
+}
+
+.dropi-chile-calc__summary:empty {
+	display: none;
+}
+
+.dropi-chile-calc__summary {
+	font-weight: 600;
+}
+
+.dropi-chile-calc__open {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+	cursor: pointer;
+}
+
+.dropi-chile-calc__dialog {
+	inline-size: min(28rem, calc(100vw - 2rem));
+	max-block-size: calc(100vh - 2rem);
+	padding: 1.5rem;
+	border: 0;
+	border-radius: 12px;
+	background: Canvas;
+	color: CanvasText;
+}
+
+.dropi-chile-calc__dialog::backdrop {
+	background: rgb(0 0 0 / 0.4);
 }
 
 .dropi-chile-calc__form {
 	display: grid;
-	grid-template-columns: 1fr;
 	gap: 0.5em;
 	margin: 0;
-	padding: 0;
-	border: 0;
-	min-inline-size: 0;
+}
+
+.dropi-chile-calc__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1em;
 }
 
 .dropi-chile-calc__title {
-	margin-block-end: 0.5em;
-	padding: 0;
+	margin: 0;
+	font-size: 1.25em;
+}
+
+.dropi-chile-calc__close {
+	padding: 0 0.25em;
+	border: 0;
+	background: none;
+	color: inherit;
+	font-size: 1.75em;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.dropi-chile-calc__note {
+	margin: 0 0 0.5em;
+}
+
+.dropi-chile-calc__form label {
+	margin-block-start: 0.25em;
 	font-weight: 600;
 }
 
 .dropi-chile-calc__form select {
 	inline-size: 100%;
-	max-inline-size: 100%;
 }
 
 .dropi-chile-calc__button {
 	justify-self: start;
-	margin-block-start: 0.25em;
+	margin-block-start: 0.75em;
 	padding: 0.5em 1.5em;
 	border: 1px solid currentColor;
 	border-radius: 999px;
@@ -55,19 +112,6 @@
 }
 
 .dropi-chile-calc__result {
-	margin-block: 0.75em 0;
+	margin: 0.5em 0 0;
 	font-weight: 600;
-}
-
-@media (min-width: 600px) {
-	.dropi-chile-calc__form {
-		grid-template-columns: auto 1fr;
-		align-items: center;
-		column-gap: 1em;
-	}
-
-	.dropi-chile-calc__title,
-	.dropi-chile-calc__button {
-		grid-column: 1 / -1;
-	}
 }
