@@ -300,40 +300,18 @@ final class Shipping_Calculator {
 
 		if ( $price['free'] || 0 === $price['total'] ) {
 			/* translators: %s: commune. */
-			$text = sprintf( __( 'Envío gratis a %s.', 'dropi-chile-woocommerce' ), $name );
+			$short = sprintf( __( 'Envío gratis a %s.', 'dropi-chile-woocommerce' ), $name );
+			$text  = $short;
 		} else {
-			$amount = html_entity_decode( wp_strip_all_tags( wc_price( $price['total'] ) ) );
-			$many   = 1 === count( $price['packages'] ) && count( $price['packages'][0]['options'] ) > 1 && Settings::get( 'split_packages' ) && 'choose' === Settings::get( 'carrier_mode' );
-			$text   = $many
-				/* translators: 1: commune, 2: price of the cheapest carrier. */
-				? sprintf( __( 'Envío a %1$s: desde %2$s, según la transportadora que elijas al pagar.', 'dropi-chile-woocommerce' ), $name, $amount )
-				: self::single_text( $price, $name, $amount );
-		}
-		if ( $price['estimated'] ) {
-			$text .= ' ' . __( 'Es un valor aproximado: el exacto se calcula al pagar.', 'dropi-chile-woocommerce' );
+			/* translators: 1: commune, 2: price. */
+			$short = sprintf( __( 'Envío a %1$s: aprox. %2$s.', 'dropi-chile-woocommerce' ), $name, html_entity_decode( wp_strip_all_tags( wc_price( $price['total'] ) ) ) );
+			$text  = $short . ' ' . __( 'El monto final lo ves al pagar y puede variar según la transportadora y lo que lleves en el carrito.', 'dropi-chile-woocommerce' );
 		}
 		if ( $rules['free_from'] && ! $price['free'] ) {
 			/* translators: %s: amount. */
 			$text .= ' ' . sprintf( __( 'Gratis desde %s.', 'dropi-chile-woocommerce' ), html_entity_decode( wp_strip_all_tags( wc_price( $rules['free_from'] ) ) ) );
 		}
-		return self::answer( $text, 200, $price['total'] );
-	}
-
-	/**
-	 * «Envío a Maipú con Veloces: $3.712.» (the carrier only when there is one Dropi package).
-	 *
-	 * @param array<string, mixed> $price  Shipping_Quote::price().
-	 * @param string               $name   Commune.
-	 * @param string               $amount Price as text.
-	 */
-	private static function single_text( array $price, string $name, string $amount ): string {
-		$only = 1 === count( $price['packages'] ) ? $price['packages'][0] : null;
-		if ( $only && ! empty( $only['carrier'] ) && Settings::get( 'split_packages' ) ) {
-			/* translators: 1: commune, 2: carrier, 3: price. */
-			return sprintf( __( 'Envío a %1$s con %2$s: %3$s.', 'dropi-chile-woocommerce' ), $name, Carriers::name( (int) $only['carrier'] ), $amount );
-		}
-		/* translators: 1: commune, 2: price. */
-		return sprintf( __( 'Envío a %1$s: %2$s.', 'dropi-chile-woocommerce' ), $name, $amount );
+		return self::answer( $text, 200, $price['total'], $short );
 	}
 
 	/**
@@ -369,11 +347,13 @@ final class Shipping_Calculator {
 	 * @param string   $text   Text for the customer.
 	 * @param int      $status HTTP status.
 	 * @param int|null $price  Price, when there is one.
+	 * @param string   $short  Short text for the line on the page ('' : the text).
 	 */
-	private static function answer( string $text, int $status = 200, ?int $price = null ): WP_REST_Response {
+	private static function answer( string $text, int $status = 200, ?int $price = null, string $short = '' ): WP_REST_Response {
 		$response = new WP_REST_Response(
 			array(
 				'text'  => $text,
+				'short' => '' !== $short ? $short : $text,
 				'price' => $price,
 			),
 			$status

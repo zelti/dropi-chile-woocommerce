@@ -51,10 +51,10 @@
 			button.disabled = true;
 		};
 
-		const show = ( text, ok ) => {
+		const show = ( text, ok, short ) => {
 			result.textContent = text;
 			if ( ok ) {
-				summary.textContent = text;
+				summary.textContent = short || text;
 				open.textContent = config.texts.change;
 			}
 		};
@@ -75,7 +75,7 @@
 				const response = await fetch( url, { headers: { Accept: 'application/json' } } );
 				const data = await response.json();
 				if ( response.ok && data.text ) {
-					show( data.text, true );
+					show( data.text, true, data.short );
 				} else {
 					show( config.texts.error, false );
 				}
