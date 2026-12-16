@@ -258,6 +258,7 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 - No prueba que el campo mande: Veloces es también la más barata. El error de saldo de la prueba anterior pedía el precio de Blue, que puede ser un mínimo y no la elegida. Para confirmarlo, un pedido apuntando a Starken.
 - El dueño lo canceló en el panel: estado CANCELADO y `history_wallet` ENTRADA $5.712 («ENTRADA POR CAMBIO DE ESTATUS: CANCELADO»). **Cancelar devuelve el saldo**, así que una prueba cuesta solo tenerlo descontado mientras dura.
 - Segunda prueba (pedido 9149880, mismo pedido, solo `distribution_company_id: 5`, Starken): Dropi lo creó con **BLUE**, `distribution_company_id = 1`, $6.247,5. Sin transportadora válida Dropi usa Blue (también la primera prueba sin saldo pedía el precio de Blue), **no la más barata**. Entonces en la primera prueba Veloces salió por uno de los otros tres campos (`distributionCompany`, `distribution_company` o `transportadora_id`), o `distribution_company_id` funciona y Starken no se acepta en esa ruta. Siguiente prueba: un campo a la vez apuntando a Veloces.
+- **Cancelar por la API funciona:** `PUT orders/myorders/{id}` con `{"status": "CANCELADO"}` respondió «La orden se ha actualizado con exito!»; el pedido 9149880 quedó CANCELADO y la wallet recibió la ENTRADA de $6.247,5. El plugin oficial no lo usa. Sirve para pruebas (crear, leer, cancelar) y para una función futura: cancelar en Dropi cuando se cancela el pedido en WooCommerce, mientras Dropi no lo haya despachado.
 
 **Planificado: elegir transportadora** (lo pidió el dueño; se ve antes de construirlo).
 - En cada envío de Dropi, en vez de una sola tarifa, una por transportadora que llegue a la comuna: «Veloces $5.712 · Blue Express $6.248 · Starken $6.340», con las reglas de la zona aplicadas a cada una. La cotización ya devuelve todas (`objects[]` con `transportadora`); hoy se usa la más barata.
@@ -271,7 +272,7 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 
 1. ¿Hay documentación de la API en Swagger/OpenAPI o una colección de Postman?
 2. ¿Hay un endpoint para consultar el saldo de la wallet?
-3. ¿Hay endpoints de seguimiento, novedades y cancelación de pedidos?
+3. ¿Hay endpoints de seguimiento, novedades y cancelación de pedidos? (Cancelar: `PUT orders/myorders/{id}` con estado CANCELADO, probado el 2026-12-16.)
 4. ¿El costo de despacho varía por región? ¿Cuánto cuesta sin recaudo?
 5. ¿Cuáles son los códigos de región que acepta la API, además de `RM`? ¿Olivar (OLIVAR - ALTO y OLIVAR - BAJO en la planilla) tiene cobertura?
 6. ~~¿Si se cancela un pedido, se devuelve el saldo descontado de la wallet?~~ Sí (ver la prueba del 2026-12-16).
