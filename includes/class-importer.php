@@ -55,7 +55,7 @@ final class Importer {
 	 * A Dropi product (from products/index or products/v2) in the plugin's own shape.
 	 *
 	 * @param array<string, mixed> $raw Product as Dropi sends it.
-	 * @return array{id: int, name: string, description: string, sku: string, type: string, cost: int, suggested: int, stock: int, weight: float|null, supplier_id: int, supplier_name: string, warehouse_id: int, photos: array<int, array{id: string, url: string, main: bool, variation: int}>, categories: string[], variations: array<int, array{id: int, sku: string, cost: int, suggested: int, stock: int, attributes: array<string, string>}>}
+	 * @return array{id: int, name: string, description: string, sku: string, type: string, cost: int, suggested: int, stock: int, weight: float|null, supplier_id: int, supplier_name: string, warehouse_id: int, warehouse_name: string, warehouse_city: string, photos: array<int, array{id: string, url: string, main: bool, variation: int}>, categories: string[], variations: array<int, array{id: int, sku: string, cost: int, suggested: int, stock: int, attributes: array<string, string>}>}
 	 */
 	public static function normalize( array $raw ): array {
 		$warehouses = is_array( $raw['warehouse_product'] ?? null ) ? $raw['warehouse_product'] : array();
@@ -105,21 +105,24 @@ final class Importer {
 		}
 
 		return array(
-			'id'            => (int) ( $raw['id'] ?? 0 ),
-			'name'          => sanitize_text_field( (string) ( $raw['name'] ?? '' ) ),
-			'description'   => wp_kses_post( (string) ( $raw['description'] ?? '' ) ),
-			'sku'           => sanitize_text_field( (string) ( $raw['sku'] ?? '' ) ),
-			'type'          => ( 'VARIABLE' === strtoupper( (string) ( $raw['type'] ?? '' ) ) && $variations ) ? 'variable' : 'simple',
-			'cost'          => $cost,
-			'suggested'     => (int) round( (float) ( $raw['suggested_price'] ?? 0 ) ),
-			'stock'         => self::stock( $raw, 'warehouse_product' ),
-			'weight'        => is_numeric( $weight ) && (float) $weight > 0 ? (float) $weight : null,
-			'supplier_id'   => (int) ( $user['id'] ?? $raw['user_id'] ?? 0 ),
-			'supplier_name' => sanitize_text_field( (string) ( $user['store_name'] ?? $user['name'] ?? '' ) ),
-			'warehouse_id'  => (int) ( $warehouses[0]['warehouse_id'] ?? $warehouses[0]['warehouse']['id'] ?? $raw['warehouse_id'] ?? 0 ),
-			'photos'        => $photos,
-			'categories'    => array_values( array_filter( array_map( static fn( $c ) => sanitize_text_field( (string) ( is_array( $c ) ? ( $c['name'] ?? '' ) : $c ) ), (array) ( $raw['categories'] ?? array() ) ) ) ),
-			'variations'    => $variations,
+			'id'             => (int) ( $raw['id'] ?? 0 ),
+			'name'           => sanitize_text_field( (string) ( $raw['name'] ?? '' ) ),
+			'description'    => wp_kses_post( (string) ( $raw['description'] ?? '' ) ),
+			'sku'            => sanitize_text_field( (string) ( $raw['sku'] ?? '' ) ),
+			'type'           => ( 'VARIABLE' === strtoupper( (string) ( $raw['type'] ?? '' ) ) && $variations ) ? 'variable' : 'simple',
+			'cost'           => $cost,
+			'suggested'      => (int) round( (float) ( $raw['suggested_price'] ?? 0 ) ),
+			'stock'          => self::stock( $raw, 'warehouse_product' ),
+			'weight'         => is_numeric( $weight ) && (float) $weight > 0 ? (float) $weight : null,
+			'supplier_id'    => (int) ( $user['id'] ?? $raw['user_id'] ?? 0 ),
+			'supplier_name'  => sanitize_text_field( (string) ( $user['store_name'] ?? $user['name'] ?? '' ) ),
+			'warehouse_id'   => (int) ( $warehouses[0]['warehouse_id'] ?? $warehouses[0]['warehouse']['id'] ?? $raw['warehouse_id'] ?? 0 ),
+			// products/index sends the warehouse with its city; products/v2 only its name.
+			'warehouse_name' => sanitize_text_field( (string) ( $warehouses[0]['warehouse']['name'] ?? $raw['warehouses'][0]['name'] ?? '' ) ),
+			'warehouse_city' => sanitize_text_field( (string) ( $warehouses[0]['warehouse']['city']['name'] ?? '' ) ),
+			'photos'         => $photos,
+			'categories'     => array_values( array_filter( array_map( static fn( $c ) => sanitize_text_field( (string) ( is_array( $c ) ? ( $c['name'] ?? '' ) : $c ) ), (array) ( $raw['categories'] ?? array() ) ) ) ),
+			'variations'     => $variations,
 		);
 	}
 
@@ -317,6 +320,9 @@ final class Importer {
 		}
 
 		$product_id = $product->save();
+		if ( class_exists( Warehouses::class ) ) {
+			Warehouses::assign_dropi( $product_id, $data['warehouse_id'], $data['warehouse_name'], $data['warehouse_city'] );
+		}
 
 		if ( 'variable' === $data['type'] ) {
 			self::save_variations( $product_id, $data['id'], $data['variations'], $price );

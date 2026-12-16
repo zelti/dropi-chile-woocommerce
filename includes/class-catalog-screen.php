@@ -57,20 +57,27 @@ final class Catalog_Screen {
 	}
 
 	/**
-	 * Adds the supplier's name, which products/v2 does not send, from the catalog search.
+	 * Adds the supplier's name and the warehouse's city, which products/v2 does not send, from
+	 * the catalog search.
 	 *
 	 * @param array<string, mixed> $raw Product from products/v2.
 	 * @return array<string, mixed>
 	 */
 	private static function with_supplier_name( array $raw ): array {
-		if ( ! empty( $raw['user']['store_name'] ) || ! empty( $raw['user']['name'] ) ) {
+		if ( ( ! empty( $raw['user']['store_name'] ) || ! empty( $raw['user']['name'] ) ) && ! empty( $raw['warehouse_product'][0]['warehouse']['city'] ) ) {
 			return $raw;
 		}
 		$keywords = (string) ( $raw['sku'] ?? '' ) !== '' ? (string) $raw['sku'] : (string) ( $raw['name'] ?? '' );
 		$results  = Api::products( $keywords, 1, 20 );
 		foreach ( is_wp_error( $results ) ? array() : $results as $item ) {
-			if ( (int) ( $item['id'] ?? 0 ) === (int) ( $raw['id'] ?? 0 ) && is_array( $item['user'] ?? null ) ) {
-				$raw['user'] = array_merge( (array) ( $raw['user'] ?? array() ), $item['user'] );
+			if ( (int) ( $item['id'] ?? 0 ) === (int) ( $raw['id'] ?? 0 ) ) {
+				if ( is_array( $item['user'] ?? null ) ) {
+					$raw['user'] = array_merge( (array) ( $raw['user'] ?? array() ), $item['user'] );
+				}
+				// The search sends each warehouse with its name and city; products/v2 does not.
+				if ( ! empty( $item['warehouse_product'][0]['warehouse'] ) ) {
+					$raw['warehouse_product'] = $item['warehouse_product'];
+				}
 				break;
 			}
 		}

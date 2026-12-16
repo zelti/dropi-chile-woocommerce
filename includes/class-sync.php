@@ -194,6 +194,9 @@ final class Sync {
 
 		$data   = Importer::normalize( $raw );
 		$events = array();
+		if ( class_exists( Warehouses::class ) && ! Warehouses::of( $product ) ) {
+			Warehouses::assign_dropi( $product_id, $data['warehouse_id'], $data['warehouse_name'], $data['warehouse_city'] );
+		}
 
 		if ( $product->get_meta( self::META_MISSING ) ) {
 			$product->delete_meta_data( self::META_MISSING );
