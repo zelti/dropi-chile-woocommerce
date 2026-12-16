@@ -47,6 +47,7 @@ register_deactivation_hook(
 			as_unschedule_all_actions( 'dropi_chile_sync', array(), 'dropi-chile' );
 			as_unschedule_all_actions( 'dropi_chile_sync_batch', null, 'dropi-chile' );
 			as_unschedule_all_actions( 'dropi_chile_sync_report', array(), 'dropi-chile' );
+			as_unschedule_all_actions( 'dropi_chile_track', array(), 'dropi-chile' );
 		}
 	}
 );

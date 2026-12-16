@@ -190,7 +190,23 @@ final class Settings_Screen {
 					<th scope="row"><label for="dropi-chile-email"><?php esc_html_e( 'Correo de avisos', 'dropi-chile-woocommerce' ); ?></label></th>
 					<td>
 						<input type="email" class="regular-text" id="dropi-chile-email" name="dropi_chile[notify_email]" value="<?php echo esc_attr( $settings['notify_email'] ); ?>" placeholder="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>" aria-describedby="dropi-chile-email-help">
-						<p class="description" id="dropi-chile-email-help"><?php esc_html_e( 'Errores de envío y cambios de costo. Vacío: el correo del administrador.', 'dropi-chile-woocommerce' ); ?></p>
+						<p class="description" id="dropi-chile-email-help"><?php esc_html_e( 'Errores de envío, cambios de costo y pedidos con problemas en Dropi. Vacío: el correo del administrador.', 'dropi-chile-woocommerce' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Seguimiento', 'dropi-chile-woocommerce' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="dropi_chile[tracking]" value="1" <?php checked( $settings['tracking'] ); ?> aria-describedby="dropi-chile-tracking-help"> <?php esc_html_e( 'Consultar cada hora los pedidos enviados a Dropi y actualizar su estado', 'dropi-chile-woocommerce' ); ?></label>
+						<p class="description" id="dropi-chile-tracking-help">
+							<?php esc_html_e( '«Procesando» → «En preparación» → «En camino» → «Completado» (entregado), o «Devuelto». Solo avanza, y no toca un pedido que cambiaste a mano a otro estado. Las novedades, cancelaciones y devoluciones te llegan por correo.', 'dropi-chile-woocommerce' ); ?>
+							<?php
+							printf(
+								/* translators: %s: link to the e-mail settings. */
+								esc_html__( 'Los correos al cliente de cada estado se activan o desactivan en %s.', 'dropi-chile-woocommerce' ),
+								'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=email' ) ) . '">' . esc_html__( 'WooCommerce > Ajustes > Correos electrónicos', 'dropi-chile-woocommerce' ) . '</a>'
+							);
+							?>
+						</p>
 					</td>
 				</tr>
 			</table>

@@ -44,6 +44,7 @@ final class Settings {
 			'order_mode'        => 'off',
 			'notify_email'      => '',
 			'commune_field'     => true,
+			'tracking'          => false,
 		);
 	}
 
@@ -88,6 +89,7 @@ final class Settings {
 			'order_mode'        => in_array( $input['order_mode'] ?? '', self::ORDER_MODES, true ) ? $input['order_mode'] : 'off',
 			'notify_email'      => sanitize_email( (string) ( $input['notify_email'] ?? '' ) ),
 			'commune_field'     => ! empty( $input['commune_field'] ),
+			'tracking'          => ! empty( $input['tracking'] ),
 		);
 		update_option( self::OPTION, $settings, true );
 	}

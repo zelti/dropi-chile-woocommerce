@@ -56,7 +56,8 @@ Datos guardados en cada producto importado (metadatos con prefijo `_dropi_chile_
 | Despacho estimado por proveedor | $6.248 | Lo que cobra Dropi por cada envío. Se usa para calcular la ganancia real. |
 | Estado inicial del pedido en Dropi | PENDIENTE | PENDIENTE (el proveedor lo ve de inmediato, todavía se puede editar) o PENDIENTE CONFIRMACION (hay que confirmarlo en Dropi). |
 | Cuándo enviar pedidos | Desactivado | Desactivado, solo registro (no envía, solo anota lo que mandaría), manual o automático al pasar a «Procesando». |
-| Correo de avisos | correo del admin | Errores de envío y cambios de costo. |
+| Correo de avisos | correo del admin | Errores de envío, cambios de costo y pedidos con problemas en Dropi. |
+| Seguimiento | Desactivado | Consulta cada hora los pedidos enviados y actualiza su estado (fase 5). |
 | Campo «Comuna» | Activado | Lista de comunas por región en el checkout. Se desactiva si la tienda ya usa otro plugin de comunas. |
 
 ## Fase 1: conexión, comunas e importación
@@ -189,11 +190,20 @@ Si algo falla, el pedido no se envía, queda la nota «Dropi: no enviado» con e
 - Crear un pedido nunca se repite solo: si se corta la conexión o Dropi responde 5xx, queda «No se sabe si se creó: revisa en Dropi». Un candado por pedido evita dos envíos simultáneos. Cada id de Dropi se guarda apenas llega.
 - El log guarda el pedido sin datos del cliente (`[cliente]`) y nunca el token.
 - **Prueba real (2026-12-15):** un pedido de prueba (PENDIENTE CONFIRMACION, contra entrega) fue rechazado con «No posee saldo suficiente en la wallet, monto mínimo requerido: 6247.5». Dropi exige saldo para el despacho también en pedidos con recaudo. El plugin lo marcó «Dropi: falta saldo» y avisó por correo. Falta repetir la prueba con saldo para confirmar que el resto de los campos se aceptan.
-- Pendiente del dueño: qué estados de Dropi reflejar en WooCommerce y si se avisa al cliente (fase 5). Por ahora no se envían correos al cliente.
 
 ## Fase 5: seguimiento
 
-Depende de que Dropi entregue los endpoints. Incluiría el número de guía y la transportadora en el pedido y en el correo al cliente, el estado de entrega, las novedades (con aviso, porque hay 72 horas hábiles para resolverlas) y la cancelación desde WooCommerce.
+**Cómo quedó (`class-tracking.php`, ajuste «Seguimiento», apagado por defecto).**
+- Cada hora (Action Scheduler) lee `GET orders/myorders/{id}` de cada pedido enviado que siga en «Procesando», «En preparación» o «En camino», hasta 100 por corrida, los menos revisados primero. Acción «Dropi: consultar el estado ahora» en el pedido.
+- Estados propios del plugin: «En preparación» (`dropi-preparando`), «En camino» (`dropi-en-camino`) y «Devuelto» (`dropi-devuelto`). Entregado es «Completado». Elegidos por el dueño junto con «Confirmado», que es «Procesando» (lo que dispara el envío a Dropi).
+- El estado de Dropi se clasifica por palabras, porque Dropi y cada transportadora usan nombres propios: PENDIENTE (espera), GUIA_GENERADA o PREPARADO… (preparación), ENTREGADO A TRANSPORTADORA, EN TRANSITO, EN REPARTO… (en camino), ENTREGADO (entregado), DEVOLUCION… (devuelto), NOVEDAD, SINIESTRO… (problema), CANCELADO, RECHAZADO, ANULADA (cancelado). Filtro `dropi_chile_tracking_stage` para corregir uno.
+- Con varios proveedores el pedido avanza hasta donde llegó el más lento; «Devuelto» solo si volvieron todos. Solo avanza, y no toca un pedido que la tienda cambió a mano a otro estado.
+- Novedades, cancelaciones, devoluciones y estados desconocidos dejan nota y mandan un correo a la tienda; no cambian el pedido.
+- Número de guía y transportadora (si Dropi los da) en el pedido, en «Mi cuenta» y en los correos.
+- Correos al cliente «Pedido en preparación (Dropi)» y «Pedido en camino (Dropi)», que se activan o desactivan en WooCommerce > Ajustes > Correos electrónicos. Entregado usa el correo «Pedido completado» de WooCommerce.
+- **Sin confirmar con un pedido real:** los nombres de los campos de la respuesta (`status`, `shipping_guide`, `distribution_company.name` y alternativas). Si no trae estado, el log anota las claves de la respuesta (sin valores) para ajustarlos; filtro `dropi_chile_tracking_data`. Los nombres de estado vienen de guías de Dropi Colombia; los de las transportadoras de Chile pueden ser otros y caer en «desconocido» (aviso por correo, sin cambiar el pedido).
+- Probado con respuestas simuladas (sin red): 22 estados clasificados, el avance con dos proveedores, una novedad, un pedido cambiado a mano y una devolución, y los correos en Mailpit.
+- Falta: cancelar en Dropi desde WooCommerce (no hay endpoint conocido).
 
 ## Preguntas abiertas para Dropi
 

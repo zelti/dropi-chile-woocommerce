@@ -2,7 +2,7 @@
 
 Integración **no oficial** de WooCommerce con [Dropi Chile](https://app.dropi.cl). No está hecha ni respaldada por Dropi.
 
-> **Estado: en desarrollo.** Todavía no se puede usar en una tienda real. Ya están el campo «Comuna», el traductor a Dropi, la pantalla de comunas, los ajustes con el token cifrado, el catálogo, la importación como borrador y la revisión antes de publicar (fase 1), el stock y el costo cada hora (fase 2) y la cobertura en el checkout (fase 3). Probado contra la API de Dropi Chile con un token real. El envío de pedidos (fase 4) está hecho y viene desactivado: probado contra Dropi hasta el control de saldo de la wallet.
+> **Estado: en desarrollo.** Todavía no se puede usar en una tienda real. Ya están el campo «Comuna», el traductor a Dropi, la pantalla de comunas, los ajustes con el token cifrado, el catálogo, la importación como borrador y la revisión antes de publicar (fase 1), el stock y el costo cada hora (fase 2) y la cobertura en el checkout (fase 3). Probado contra la API de Dropi Chile con un token real. El envío de pedidos (fase 4) y el seguimiento (fase 5) están hechos y vienen desactivados: el envío se probó contra Dropi hasta el control de saldo de la wallet y el seguimiento con respuestas simuladas, porque todavía no hay un pedido real en Dropi.
 
 ## Qué hará
 
@@ -12,7 +12,7 @@ Integración **no oficial** de WooCommerce con [Dropi Chile](https://app.dropi.c
 | 2 | Stock actualizado cada hora y aviso cuando cambia el costo en Dropi. El precio de venta nunca se cambia solo. |
 | 3 | Cobertura por comuna: no ofrece despacho donde no hay cobertura ni pago contra entrega donde no se puede cobrar o sobre el máximo por envío. |
 | 4 | Envío de pedidos confirmados a Dropi, con o sin recaudo, con aviso por correo si falla y opción de reintentar. |
-| 5 | Seguimiento (guía, estado, novedades) y cancelaciones, si Dropi entrega esos endpoints. |
+| 5 | Seguimiento cada hora: «En preparación», «En camino», «Completado» (entregado) o «Devuelto», con la guía y un correo al cliente por estado que se puede apagar. Las novedades llegan por correo a la tienda. |
 
 El detalle de cada fase está en [PLAN.md](PLAN.md).
 

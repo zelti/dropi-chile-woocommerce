@@ -40,12 +40,14 @@ final class Plugin {
 		require_once DROPI_CHILE_DIR . 'includes/class-sync.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-coverage.php';
 		require_once DROPI_CHILE_DIR . 'includes/class-orders.php';
+		require_once DROPI_CHILE_DIR . 'includes/class-tracking.php';
 
 		Communes::init();
 		Publish_Guard::init();
 		Sync::init();
 		Coverage::init();
 		Orders::init();
+		Tracking::init();
 
 		if ( is_admin() ) {
 			require_once DROPI_CHILE_DIR . 'includes/class-admin.php';
