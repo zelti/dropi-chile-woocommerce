@@ -28,12 +28,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Orders {
 
-	const HOOK        = 'dropi_chile_send_order';
-	const META_SENT   = '_dropi_chile_orders';
-	const META_ERROR  = '_dropi_chile_order_error';
-	const META_STATE  = '_dropi_chile_order_state';
-	const ACTION      = 'dropi_chile_send';
-	const LOCK_PREFIX = 'dropi_chile_lock_';
+	const HOOK             = 'dropi_chile_send_order';
+	const META_SENT        = '_dropi_chile_orders';
+	const META_ERROR       = '_dropi_chile_order_error';
+	const META_STATE       = '_dropi_chile_order_state';
+	const META_WEIGHT_NOTE = '_dropi_chile_weight_note';
+	const ACTION           = 'dropi_chile_send';
+	const LOCK_PREFIX      = 'dropi_chile_lock_';
 
 	// Order states in the plugin (META_STATE).
 	const STATE_SENT     = 'sent';
@@ -50,6 +51,7 @@ final class Orders {
 	 */
 	public static function init(): void {
 		add_action( 'woocommerce_order_status_processing', array( __CLASS__, 'on_processing' ) );
+		add_action( 'woocommerce_order_status_processing', array( __CLASS__, 'weight_note' ), 5 );
 		add_action( self::HOOK, array( __CLASS__, 'run' ) );
 
 		if ( is_admin() ) {
@@ -82,6 +84,56 @@ final class Orders {
 		} else {
 			self::run( (int) $order_id );
 		}
+	}
+
+	/**
+	 * Note on the order, once, when a supplier's package weighs more than the carriers'
+	 * agreed rate covers: Dropi may bill the excess.
+	 *
+	 * @param int $order_id Order id.
+	 */
+	public static function weight_note( $order_id ): void {
+		$order = wc_get_order( $order_id );
+		if ( ! $order instanceof WC_Order || $order->get_meta( self::META_WEIGHT_NOTE ) ) {
+			return;
+		}
+		$lines = self::heavy_packages( $order );
+		if ( ! $lines ) {
+			return;
+		}
+		$order->add_order_note( implode( ' ', $lines ) );
+		$order->update_meta_data( self::META_WEIGHT_NOTE, '1' );
+		$order->save_meta_data();
+	}
+
+	/**
+	 * Packages heavier than the carriers' agreed rate to the order's commune, as warnings.
+	 *
+	 * @param WC_Order $order Order.
+	 * @return string[]
+	 */
+	public static function heavy_packages( WC_Order $order ): array {
+		$destination = Dropi_Map::order_destination( $order );
+		$max         = Coverage::max_kg( is_wp_error( $destination ) ? '' : (string) $destination['cut'] );
+		$unit        = (string) get_option( 'woocommerce_weight_unit', 'kg' );
+		$lines       = array();
+		foreach ( self::dropi_items( $order ) as $supplier => $items ) {
+			$kg = 0.0;
+			foreach ( $items as $line ) {
+				$weight = (float) $line['product']->get_weight();
+				$kg    += $weight > 0 ? (float) wc_get_weight( $weight, 'kg', $unit ) * (int) $line['item']->get_quantity() : 0.0;
+			}
+			if ( $kg > $max ) {
+				$lines[] = sprintf(
+					/* translators: 1: supplier id, 2: weight in kg, 3: agreed weight in kg. */
+					__( 'Dropi: el paquete del proveedor %1$d pesa %2$s kg, sobre los %3$s kg que cubre la tarifa a esta comuna. La transportadora puede cobrar el exceso.', 'dropi-chile-woocommerce' ),
+					$supplier,
+					number_format_i18n( $kg, 2 ),
+					number_format_i18n( $max )
+				);
+			}
+		}
+		return $lines;
 	}
 
 	/**
@@ -615,6 +667,10 @@ final class Orders {
 			) . '</li>';
 		}
 		echo '</ul>';
+
+		foreach ( self::heavy_packages( $order ) as $line ) {
+			echo '<p class="dropi-chile-warning">' . esc_html( $line ) . '</p>';
+		}
 
 		if ( 'off' === Settings::get( 'order_mode' ) ) {
 			echo '<p class="description">' . esc_html__( 'El envío de pedidos está desactivado en WooCommerce > Dropi Chile > Ajustes.', 'dropi-chile-woocommerce' ) . '</p>';

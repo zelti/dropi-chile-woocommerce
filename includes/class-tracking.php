@@ -589,7 +589,9 @@ final class Tracking {
 				wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 				$order->get_order_number()
 			),
-			implode( "\n", $problems ) . "\n\n" . $order->get_edit_order_url() . "\n"
+			implode( "\n", $problems ) . "\n\n"
+				. __( 'Si es una novedad, tienes 72 horas hábiles para ingresar una solución en Dropi; si no, el paquete vuelve al proveedor.', 'dropi-chile-woocommerce' ) . "\n\n"
+				. $order->get_edit_order_url() . "\n"
 		);
 	}
 }

@@ -24,7 +24,8 @@ defined( 'ABSPATH' ) || exit;
  * - Payment on delivery (gateway `cod`) is removed where the store turned it off, where no
  *   carrier collects on delivery (Dropi products), and when a supplier's package is worth
  *   more than the carriers collect per package.
- * - A supplier's package heavier than the carriers take stops the order.
+ * - Weight does not stop an order: the carriers take heavier packages than their agreed
+ *   rate covers and bill the excess to the store (see max_kg()).
  *
  * The commune comes from the plugin's field, or from «Ciudad», or from the filter
  * dropi_chile_customer_commune (another plugin's commune field).
@@ -109,6 +110,24 @@ final class Coverage {
 			}
 		}
 		return $result;
+	}
+
+	/**
+	 * Weight (kg) a package to a commune can have at the agreed rate: the heaviest the carriers
+	 * there take (3 kg; 10 kg with Wiilog in Santiago). It is not a limit: every carrier takes
+	 * heavier packages and bills the excess afterwards («refacturación»), to the store.
+	 *
+	 * @param string $cut CUT code, '' when unknown.
+	 */
+	public static function max_kg( string $cut ): float {
+		$max = '' !== $cut ? self::dropi( $cut )['max_kg'] : 0.0;
+		/**
+		 * Weight (kg) a package can have at the carriers' agreed rate.
+		 *
+		 * @param float  $max Weight in kg.
+		 * @param string $cut CUT code of the commune, '' when unknown.
+		 */
+		return (float) apply_filters( 'dropi_chile_max_package_kg', $max > 0 ? $max : (float) self::DEFAULT_MAX_KG, $cut );
 	}
 
 	/**
@@ -252,14 +271,6 @@ final class Coverage {
 		if ( $packages && $shipping ) {
 			$dropi   = '' !== $cut ? self::dropi( $cut ) : null;
 			$cod_max = $dropi ? $dropi['cod_max'] : max( array_merge( array( 0 ), array_map( 'intval', wp_list_pluck( self::data()['carriers'], 'cod_max' ) ) ) );
-			/**
-			 * Heaviest package (kg) a supplier can send. The carriers Dropi uses in most of the
-			 * country take up to 3 kg.
-			 *
-			 * @param float $max_kg Maximum weight in kg.
-			 */
-			$max_kg = (float) apply_filters( 'dropi_chile_max_package_kg', (float) self::DEFAULT_MAX_KG );
-
 			if ( $dropi && ! $dropi['cod_carriers'] ) {
 				$cod = false;
 			}
@@ -267,14 +278,6 @@ final class Coverage {
 			foreach ( $packages as $package ) {
 				if ( $package['total'] + $extra > $cod_max ) {
 					$cod = false;
-				}
-				if ( $package['kg'] > $max_kg ) {
-					$errors[] = sprintf(
-						/* translators: 1: weight limit in kg, 2: product names. */
-						__( 'Tu pedido pesa más de %1$s kg, lo máximo que lleva la transportadora en un paquete. Quita algunas unidades de: %2$s.', 'dropi-chile-woocommerce' ),
-						number_format_i18n( $max_kg ),
-						implode( ', ', $package['names'] )
-					);
 				}
 			}
 		}

@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  * the reasons are shown on its page:
  * - sale price ≥ cost + estimated shipping with the minimum margin (each variation);
  * - at least one photo;
- * - weight given, 3 kg or less;
+ * - weight given (heavier than the carriers' agreed rate is only a warning, see warnings());
  * - a category other than the default one («Sin categorizar»).
  *
  * The check runs after WooCommerce has saved the product's data (price, weight…), not at the
@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
 final class Publish_Guard {
 
 	const META_PROBLEMS = '_dropi_chile_problems';
-	const MAX_WEIGHT_KG = 3.0;
+	const RESTRICTED    = array( 'explosiv', 'cilindro de gas', 'gas comprimido', 'inflamable', 'toxico', 'radiactiv', 'corrosiv', 'plaguicida', 'insecticida', 'perecible', 'cuchillo', 'navaja', 'cortopunzante', 'machete', 'estupefaciente', 'fuegos artificiales', 'pirotecni', 'municion', 'arma de fuego', 'bateria', 'motor', 'planta viva', 'semilla' );
 
 	/**
 	 * Products that just became published, to check once their data is saved.
@@ -74,12 +74,8 @@ final class Publish_Guard {
 			$problems[] = __( 'No tiene fotos.', 'dropi-chile-woocommerce' );
 		}
 
-		$weight = self::weight_kg( $product );
-		if ( null === $weight ) {
+		if ( null === self::weight_kg( $product ) ) {
 			$problems[] = __( 'No tiene peso.', 'dropi-chile-woocommerce' );
-		} elseif ( $weight > self::MAX_WEIGHT_KG ) {
-			/* translators: 1: weight in kg, 2: maximum weight in kg. */
-			$problems[] = sprintf( __( 'Pesa %1$s kg: las transportadoras de Dropi llevan hasta %2$s kg por paquete.', 'dropi-chile-woocommerce' ), number_format_i18n( $weight, 2 ), number_format_i18n( self::MAX_WEIGHT_KG ) );
 		}
 
 		$categories = array_diff( $product->get_category_ids(), array( (int) get_option( 'default_product_cat' ) ) );
@@ -88,6 +84,67 @@ final class Publish_Guard {
 		}
 
 		return $problems;
+	}
+
+	/**
+	 * Things to look at that do not stop publishing: a weight above the carriers' agreed rate
+	 * (they bill the excess to the store) and words of the carriers' restricted goods.
+	 *
+	 * @param WC_Product $product Product.
+	 * @return string[]
+	 */
+	public static function warnings( WC_Product $product ): array {
+		if ( '' === (string) $product->get_meta( Importer::META_ID ) ) {
+			return array();
+		}
+		$warnings = array();
+
+		$weight = self::weight_kg( $product );
+		if ( null !== $weight && $weight > Coverage::DEFAULT_MAX_KG ) {
+			$warnings[] = sprintf(
+				/* translators: 1: weight in kg, 2: agreed weight in kg. */
+				__( 'Pesa %1$s kg. La tarifa de las transportadoras cubre hasta %2$s kg (10 kg con Wiilog, solo en Santiago): el exceso lo cobran aparte a la tienda. Revisa que el margen lo cubra.', 'dropi-chile-woocommerce' ),
+				number_format_i18n( $weight, 2 ),
+				number_format_i18n( Coverage::DEFAULT_MAX_KG )
+			);
+		}
+
+		$found = self::restricted_words( $product );
+		if ( $found ) {
+			$warnings[] = sprintf(
+				/* translators: %s: words found. */
+				__( 'Menciona %s: las transportadoras no llevan mercancía peligrosa, perecible, cortopunzante ni baterías o motores sin identificación. Revisa que se pueda despachar.', 'dropi-chile-woocommerce' ),
+				'«' . implode( '», «', $found ) . '»'
+			);
+		}
+
+		return $warnings;
+	}
+
+	/**
+	 * Words of the carriers' restricted goods in the product's name or description.
+	 *
+	 * @param WC_Product $product Product.
+	 * @return string[]
+	 */
+	private static function restricted_words( WC_Product $product ): array {
+		$text = ' ' . strtolower( remove_accents( wp_strip_all_tags( $product->get_name() . ' ' . $product->get_description() ) ) ) . ' ';
+		/**
+		 * Words (lowercase, without accents) of goods the carriers do not take. A match is
+		 * a warning on the product, not a block.
+		 *
+		 * @param string[]   $words   Words.
+		 * @param WC_Product $product Product.
+		 */
+		$words = (array) apply_filters( 'dropi_chile_restricted_words', self::RESTRICTED, $product );
+		$found = array();
+		foreach ( $words as $word ) {
+			$word = (string) $word;
+			if ( '' !== $word && preg_match( '/\b' . preg_quote( $word, '/' ) . '/u', $text ) ) {
+				$found[] = $word;
+			}
+		}
+		return $found;
 	}
 
 	/**
@@ -344,6 +401,16 @@ final class Publish_Guard {
 			</ul>
 		<?php else : ?>
 			<p><?php esc_html_e( 'Cumple las revisiones para publicar.', 'dropi-chile-woocommerce' ); ?></p>
+		<?php endif; ?>
+
+		<?php $warnings = self::warnings( $product ); ?>
+		<?php if ( $warnings ) : ?>
+			<p><strong><?php esc_html_e( 'Para revisar (no impide publicar):', 'dropi-chile-woocommerce' ); ?></strong></p>
+			<ul class="ul-disc">
+				<?php foreach ( $warnings as $warning ) : ?>
+					<li><?php echo esc_html( $warning ); ?></li>
+				<?php endforeach; ?>
+			</ul>
 		<?php endif; ?>
 
 		<p><a href="<?php echo esc_url( Admin::url( 'catalog', array( 'product' => (string) $dropi_id ) ) ); ?>"><?php esc_html_e( 'Actualizar desde Dropi', 'dropi-chile-woocommerce' ); ?></a></p>

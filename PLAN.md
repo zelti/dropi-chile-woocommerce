@@ -111,7 +111,7 @@ Una tabla con las 346 comunas, con buscador y filtro por región. En la fase 1 t
 | Toma el precio sugerido aunque sea absurdo (un producto llegó a $1) | El precio inicial es costo + despacho estimado + margen mínimo, redondeado a $990. El sugerido de Dropi solo se muestra como referencia. |
 | Fotos vacías (CloudFront responde 403 sin User-Agent) | Descarga con User-Agent y verifica que cada imagen sea válida. Si una falla, el producto queda marcado «sin foto» y no se puede publicar. |
 | Descripción sin tildes ni ñ | Usa la descripción original, saneada con `wp_kses_post`. |
-| No importa el peso | La API no lo entrega: la tienda lo completa y sin peso no se puede publicar, porque las transportadoras limitan a 3 kg. |
+| No importa el peso | La API no lo entrega: la tienda lo completa y sin peso no se puede publicar. |
 | Categoría de Dropi o ninguna | Categoría de la tienda elegida al importar. |
 | Importar dos veces el mismo producto | Detecta el id de Dropi y ofrece actualizar en vez de duplicar. |
 
@@ -124,7 +124,7 @@ Una tabla con las 346 comunas, con buscador y filtro por región. En la fase 1 t
 **Revisión antes de publicar (`class-publish-guard.php`).** Si un producto de Dropi pasa a «Publicado» sin cumplir lo siguiente, vuelve a borrador y se muestra el motivo:
 - precio de venta ≥ costo + despacho estimado + margen mínimo;
 - al menos una foto válida;
-- peso informado y de 3 kg o menos;
+- peso informado (sobre 3 kg es solo un aviso: ver «Transportadoras»);
 - categoría distinta de «Sin categorizar».
 
 En la lista de productos hay una columna con el costo en Dropi y el margen real.
@@ -144,7 +144,7 @@ En la lista de productos hay una columna con el costo en Dropi y el margen real.
   - Comuna sin cobertura (Juan Fernández, Tirúa, Antártica, Olivar): no se puede comprar y se muestra un aviso.
   - Comuna solo sin recaudo (Isla de Pascua): no se ofrece pago contra entrega.
   - Pedido de más de $150.000: no se ofrece pago contra entrega (es el máximo a cobrar por envío).
-  - Paquete de un proveedor de más de 3 kg: aviso y bloqueo.
+  - El peso no bloquea: ver «Transportadoras».
 - En la pantalla **Comunas** se agregan tres columnas:
   - **Cobertura Dropi**: solo lectura, sale de la planilla e indica su fecha.
   - **Despacho** (Activo / Desactivado): la tienda puede desactivar el despacho a una comuna aunque Dropi llegue, por ejemplo por costo. Si Dropi no llega, queda desactivado y no se puede activar.
@@ -158,8 +158,13 @@ En la lista de productos hay una columna con el costo en Dropi y el margen real.
 
 - El pago contra entrega (pasarela `cod`, filtro `dropi_chile_cod_gateways`) se quita con `woocommerce_available_payment_gateways`; vale para el checkout por bloques (la Store API lo valida también al pagar) y el clásico.
 - Los bloqueos son errores del carrito (`woocommerce_store_api_cart_errors`; clásico: `woocommerce_after_checkout_validation`): el checkout por bloques los muestra en cuanto el cliente elige la comuna.
-- El monto que se compara con el máximo a recaudar es el de cada proveedor más el despacho completo (cota alta). El peso máximo por paquete es 3 kg (filtro `dropi_chile_max_package_kg`); un producto sin peso cuenta 0.
-- Transportadoras de la planilla, en orden de columnas (nombres confirmados por el dueño de Casa Copihue el 2026-12-16, de la hoja de transportadoras de Dropi; van en `data/coverage.php`): 1 **Blue Express** y 2 **Starken**, a todo Chile hasta 3 kg; 3 **Veloces**, 35 comunas de Santiago hasta 3 kg (recauda hasta $100.000); 4 **Wiilog**, 38 comunas de Santiago hasta 10 kg. Un paquete de más de 3 kg solo puede ir dentro de Santiago, con Wiilog.
+- El monto que se compara con el máximo a recaudar es el de cada proveedor más el despacho completo (cota alta). El peso incluido en la tarifa es el mayor de las transportadoras de la comuna (`Coverage::max_kg()`, filtro `dropi_chile_max_package_kg`); un producto sin peso cuenta 0.
+- Transportadoras de la planilla, en orden de columnas (nombres confirmados por el dueño de Casa Copihue el 2026-12-16, de la hoja de transportadoras de Dropi; van en `data/coverage.php`): 1 **Blue Express** y 2 **Starken**, a todo Chile hasta 3 kg; 3 **Veloces**, 35 comunas de Santiago hasta 3 kg (recauda hasta $100.000); 4 **Wiilog**, 38 comunas de Santiago hasta 10 kg. 
+- **Transportadoras** (hoja «Información transportadoras Chile» de Dropi, 2025, que entregó el dueño el 2026-12-16):
+  - «Peso máximo convenio» 3 kg (Wiilog 10 kg) y **«Permite refacturación si se supera el peso: SÍ»** en las cuatro: un paquete más pesado se despacha y el exceso se cobra después a la tienda. Por eso el peso no bloquea ni al publicar ni en el checkout. Sobre el límite: aviso en el producto (no impide publicar), aviso en la caja Dropi del pedido y una nota al pasar a Procesando (`Orders::heavy_packages()`).
+  - Mercancía restringida (peligrosa, perecible, cortopunzante, baterías o motores sin identificación, armas, plantas y animales…): no se puede detectar con seguridad, así que palabras del nombre o la descripción dan un aviso en el producto (`Publish_Guard::warnings()`, filtro `dropi_chile_restricted_words`).
+  - Novedades: 72 horas hábiles para ingresar una solución en Dropi; si no, vuelve al proveedor. Va en el correo de avisos del seguimiento.
+  - Intentos de entrega: Blue Express 2, las demás 3. Wiilog cobra al recibir solo en efectivo o transferencia (las demás aceptan tarjeta). Mínimo de bultos para pedir retiro y plazos de indemnización: cosa del proveedor, no del plugin.
 - La comuna sale del campo del plugin, del filtro `dropi_chile_customer_commune` (otro plugin de comunas; Casa Copihue lo usa) o de «Ciudad».
 
 ## Fase 4: pedidos
