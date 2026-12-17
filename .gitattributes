@@ -1,4 +1,5 @@
 /.gitattributes export-ignore
+/AGENTS.md export-ignore
 /.gitignore export-ignore
 /phpcs.xml.dist export-ignore
 /PLAN.md export-ignore

@@ -2,17 +2,18 @@
 
 Integración **no oficial** de WooCommerce con [Dropi Chile](https://app.dropi.cl). No está hecha ni respaldada por Dropi.
 
-> **Estado: en desarrollo.** Todavía no se puede usar en una tienda real. Ya están el campo «Comuna», el traductor a Dropi, la pantalla de comunas, los ajustes con el token cifrado, el catálogo, la importación como borrador y la revisión antes de publicar (fase 1), el stock y el costo cada hora (fase 2) y la cobertura en el checkout (fase 3). Probado contra la API de Dropi Chile con un token real. El envío de pedidos (fase 4) y el seguimiento (fase 5) están hechos y vienen desactivados: el envío se probó contra Dropi hasta el control de saldo de la wallet y el seguimiento con respuestas simuladas, porque todavía no hay un pedido real en Dropi.
+> **Estado: en desarrollo.** Todavía no se recomienda en una tienda real. Están hechas las fases 1 a 6 (abajo), probadas contra la API de Dropi Chile con un token real. El envío de pedidos y el seguimiento vienen desactivados: el envío se probó con pedidos de prueba cancelados enseguida y el seguimiento con respuestas simuladas, porque todavía no hay un pedido real despachado.
 
-## Qué hará
+## Qué hace
 
 | Fase | Función |
 | --- | --- |
-| 1 | Conexión con el token de integración. Búsqueda en el catálogo de Dropi e importación con todas las fotos, la descripción original y el SKU, como borrador y en la categoría que elijas. |
+| 1 | Conexión con el token de integración. Catálogo de Dropi con filtros (proveedor, costo, stock, verificados) e importación con todas las fotos, la descripción original y el SKU, como borrador. Pestaña «Importados». |
 | 2 | Stock actualizado cada hora y aviso cuando cambia el costo en Dropi. El precio de venta nunca se cambia solo. |
 | 3 | Cobertura por comuna: no ofrece despacho donde no hay cobertura ni pago contra entrega donde no se puede cobrar o sobre el máximo por envío. |
-| 4 | Envío de pedidos confirmados a Dropi, con o sin recaudo, con aviso por correo si falla y opción de reintentar. |
+| 4 | Envío de pedidos confirmados a Dropi, con o sin recaudo, con el courier elegido, aviso por correo si falla y opción de reintentar. Columna «Dropi» y envío masivo en la lista de pedidos. |
 | 5 | Seguimiento cada hora: «En preparación», «En camino», «Completado» (entregado) o «Devuelto», con la guía y un correo al cliente por estado que se puede apagar. Las novedades llegan por correo a la tienda. |
+| 6 | Bodegas (de dónde sale cada producto) y método de envío «Envío Dropi»: cotiza con Dropi cada bodega hasta la comuna del cliente, con lo que paga la tienda, envío gratis desde un monto y recargo por kilo. Un envío por bodega en el checkout. Couriers configurables (cómo se pagan al recibir, cuánto recaudan) y sincronizados con Dropi: siempre el más barato o que elija el cliente. Calculadora de envío en la ficha del producto. Al cancelar un pedido en WooCommerce, se cancela en Dropi si sigue por confirmar. |
 
 El detalle de cada fase está en [PLAN.md](PLAN.md).
 

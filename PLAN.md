@@ -35,6 +35,14 @@ includes/
   class-coverage.php             Cobertura y límites en el checkout (fase 3)
   class-orders.php               Envío, división por proveedor y reintentos (fase 4)
   class-tracking.php             Seguimiento (fase 5)
+  class-imported-screen.php      Pestaña Importados
+  class-order-list.php           Columna «Dropi» y envío masivo en la lista de pedidos
+  class-warehouses.php           Bodegas (fase 6)
+  class-carriers.php             Couriers configurables y sincronizados (fase 6)
+  class-shipping-quote.php       Cotización por bodega y reglas de la tienda (fase 6)
+  class-shipping-method.php      Método de envío «Envío Dropi» (fase 6)
+  class-shipping-packages.php    Un envío por bodega en el checkout (fase 6)
+  class-shipping-calculator.php  Calculadora de envío en la ficha (fase 6)
 data/
   regions-communes.json          16 regiones y 346 comunas con código CUT (SUBDERE/INE)
   dropi-map.php                  Región WooCommerce → código Dropi; CUT → nombre en Dropi
@@ -60,6 +68,12 @@ Datos guardados en cada producto importado (metadatos con prefijo `_dropi_chile_
 | Aviso de saldo bajo | $20.000 | Correo para recargar la wallet cuando el saldo que Dropi devuelve al crear un pedido queda bajo este monto (0: sin aviso). |
 | Seguimiento | Desactivado | Consulta cada hora los pedidos enviados y actualiza su estado (fase 5). |
 | Campo «Comuna» | Activado | Lista de comunas por región en el checkout. Se desactiva si la tienda ya usa otro plugin de comunas. |
+| Prefijo del SKU | vacío | SKU de los importados: prefijo más id de Dropi («CC-210559»). Vacío: el del proveedor. |
+| Envío por bodega | Activado | Un envío por bodega en el checkout; los de Dropi solo con «Envío Dropi». |
+| Calculadora de envío | Activado | En la ficha del producto (o shortcode `[dropi_chile_calculadora_envio]`). |
+| Couriers | El más barato | Siempre el más barato (con su nombre) o que elija el cliente; preferir los que aceptan efectivo y tarjeta; lista de couriers (pestaña Envíos). |
+
+Los ajustes están en pestañas: General, Productos, Envíos y Pedidos. Las reglas de precio del envío (lo que paga la tienda, gratis desde, recargo por kilo) van en cada zona de envío, en el método «Envío Dropi».
 
 ## Fase 1: conexión, comunas e importación
 
@@ -296,6 +310,8 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 12. ¿Cuánto cobra cada transportadora por kilo sobre el peso del convenio (refacturación)?
 
 ## Casa Copihue
+
+Resumen para agentes en [AGENTS.md](AGENTS.md).
 
 Casa Copihue tiene hoy su propio campo de comuna en `casa-copihue-core`. Mientras esté activo, el plugin no agrega un segundo campo (filtro `dropi_chile_commune_field_enabled`) y lee la comuna desde «Ciudad». Cuando el plugin esté en producción, se desactiva el campo de `casa-copihue-core` y queda el del plugin. Los pedidos antiguos siguen funcionando, porque ambos guardan el nombre en «Ciudad». Los cambios de la pantalla «Comunas» se llevan a producción con una migración de `casa-copihue-core`, porque la base local no sube.
 
