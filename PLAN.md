@@ -294,6 +294,11 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 
 **Pendiente:** descuento al pagar en línea (el checkout por bloques no recalcula el envío al cambiar el medio de pago); tarifa real de refacturación por kilo (preguntar a Dropi); usar la cotización en el margen en vez del despacho fijo.
 
+**Sobrepeso (2026-12-17).** Como la API no cotiza el sobrepeso, el plugin lo estima y aprende del cobro real:
+
+- Columna «Por kg extra» en la lista de couriers (Ajustes > Envíos): por cada kilo (redondeado hacia arriba) sobre el peso de convenio del courier se suma ese monto a su cotización. Vacío: se usa el «Recargo por kilo extra» de la zona. El peso del paquete es el que la tienda pone en cada producto (la API no lo da). Los valores se calibran simulando en el panel de Dropi un pedido pesado (por ejemplo 5 y 10 kg) sin crearlo: (precio simulado − precio normal) ÷ kilos extra.
+- Al crear un pedido en Dropi se guarda lo que cobró por el envío (`shipping_amount`, de la respuesta o leyendo el pedido) junto a lo cotizado en el checkout (meta oculta `_dropi_chile_quoted` de la línea de envío), en `_dropi_chile_orders` (`shipping`, `quoted`). Nota en el pedido con el monto; si costó más que lo cotizado, con la diferencia y el peso del paquete, para ajustar «Por kg extra».
+
 ## Preguntas abiertas para Dropi
 
 1. ¿Hay documentación de la API en Swagger/OpenAPI o una colección de Postman?
@@ -307,7 +312,7 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 9. ~~¿En qué momento se descuenta el envío de la wallet? ¿Se devuelve al cancelar?~~ Respondida con la prueba del 2026-12-16: al crear el pedido; cancelar lo devuelve.
 10. ¿Qué transportadora elige Dropi cuando el pedido no indica una? En la prueba (Providencia, con recaudo) pidió $6.247,5, el precio de Blue Express, no el de Veloces ($5.712), el más barato.
 11. ~~¿Qué campo de `orders/myorders` indica la transportadora?~~ `distributionCompany: {id}` (prueba del 2026-12-16).
-12. ¿Cuánto cobra cada transportadora por kilo sobre el peso del convenio (refacturación)?
+12. ~~¿Cuánto cobra cada transportadora por kilo sobre el peso del convenio (refacturación)?~~ Respuesta de Dropi (2026-12-17): el cobro es al crear la orden; cancelar devuelve el saldo mientras no se haya generado la guía; sobre 3 kg el envío sube según el peso y cada courier lo calcula internamente, sin tarifa publicada; se puede ver simulando una orden en el panel sin crearla. El sobrepeso lo paga la tienda (sale de la wallet). La API de integraciones no lo cotiza: `cotizaEnvioTransportadoraV2` da el mismo precio con `peso`/`weight` de 1 a 20 kg y cantidades de 1 a 5 (`overload_was_applied` siempre falso; solo Starken sube, por el valor declarado). Ver «Sobrepeso» en la fase 6.
 
 ## Casa Copihue
 

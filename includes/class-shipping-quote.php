@@ -47,6 +47,12 @@ final class Shipping_Quote {
 	const META_CARRIERS = '_dropi_chile_carriers';
 
 	/**
+	 * Shipping line meta: what each warehouse's shipment was quoted to cost the store
+	 * (JSON package key => CLP, with the per-kg estimate), to compare with what Dropi charges.
+	 */
+	const META_QUOTED = '_dropi_chile_quoted';
+
+	/**
 	 * Dropi's region ids (`department`), by WooCommerce state code.
 	 */
 	const DEPARTMENTS = array(
@@ -139,9 +145,11 @@ final class Shipping_Quote {
 			'estimated' => false,
 			'packages'  => array(),
 		);
-		$charge = static function ( int $cost, float $kg, float $limit ) use ( $rules, $free ): array {
-			if ( $rules['per_kg'] && $limit > 0 && $kg > $limit ) {
-				$cost += (int) ceil( $kg - $limit ) * $rules['per_kg'];
+		// Above the agreed weight: the courier's charge per kg, else the zone's.
+		$charge = static function ( int $cost, float $kg, float $limit, int $per_kg = 0 ) use ( $rules, $free ): array {
+			$per_kg = $per_kg > 0 ? $per_kg : $rules['per_kg'];
+			if ( $per_kg && $limit > 0 && $kg > $limit ) {
+				$cost += (int) ceil( $kg - $limit ) * $per_kg;
 			}
 			return array( $cost, $free ? 0 : max( 0, $cost - $rules['subsidy'] ) );
 		};
@@ -157,7 +165,7 @@ final class Shipping_Quote {
 					$estimated           = true;
 				} else {
 					foreach ( $quoted as $id => $option ) {
-						list( $option_cost, $option_paid ) = $charge( $option['price'], $package['kg'], $option['max_kg'] > 0 ? $option['max_kg'] : $max_kg );
+						list( $option_cost, $option_paid ) = $charge( $option['price'], $package['kg'], $option['max_kg'] > 0 ? $option['max_kg'] : $max_kg, $option['per_kg'] );
 						$options[ $id ]                    = array(
 							'name' => $option['name'],
 							'cost' => $option_cost,
@@ -318,7 +326,7 @@ final class Shipping_Quote {
 	 * @param bool                             $cod   Payment on delivery.
 	 * @param float                            $kg    Weight in kg.
 	 * @param float                            $value Value of the package (CLP).
-	 * @return array<int, array{name: string, price: int, max_kg: float}>|WP_Error
+	 * @return array<int, array{name: string, price: int, max_kg: float, per_kg: int}>|WP_Error
 	 */
 	public static function dropi_options( array $lines, string $cut, bool $cod, float $kg, float $value ) {
 		$city = self::city_id( $cut );
@@ -379,6 +387,7 @@ final class Shipping_Quote {
 				'name'   => $own['name'],
 				'price'  => (int) $carrier['price'],
 				'max_kg' => (float) $own['max_kg'],
+				'per_kg' => (int) $own['per_kg'],
 			);
 		}
 		if ( ! $options ) {

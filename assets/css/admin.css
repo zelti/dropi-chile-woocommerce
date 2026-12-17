@@ -158,3 +158,13 @@
 .dropi-chile-state--bad {
 	color: #b32d2e;
 }
+
+/* Couriers table (Ajustes > Envíos): fits without scrolling sideways. */
+.dropi-chile-carriers .dropi-chile-carriers__name {
+	width: 100%;
+	min-width: 8em;
+}
+
+.dropi-chile-carriers .dropi-chile-money__input {
+	width: 6.5em;
+}

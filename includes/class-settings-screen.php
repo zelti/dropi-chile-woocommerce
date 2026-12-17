@@ -385,6 +385,7 @@ final class Settings_Screen {
 			'transfer' => false,
 			'cod_max'  => 150000,
 			'max_kg'   => 3,
+			'per_kg'   => 0,
 		);
 		$rows  += array(
 			'new' => $blank,
@@ -425,6 +426,7 @@ final class Settings_Screen {
 					<th scope="col"><?php esc_html_e( 'Transferencia', 'dropi-chile-woocommerce' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Recauda hasta', 'dropi-chile-woocommerce' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Peso convenio (kg)', 'dropi-chile-woocommerce' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Por kg extra', 'dropi-chile-woocommerce' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -447,6 +449,8 @@ final class Settings_Screen {
 					$cod_label = sprintf( __( 'Monto máximo que recauda %s', 'dropi-chile-woocommerce' ), $label );
 					/* translators: %s: carrier. */
 					$kg_label = sprintf( __( 'Peso de convenio de %s', 'dropi-chile-woocommerce' ), $label );
+					/* translators: %s: courier. */
+					$per_kg_label = sprintf( __( 'Recargo por kg sobre el convenio de %s', 'dropi-chile-woocommerce' ), $label );
 					?>
 					<tr>
 						<td><input type="checkbox" name="<?php echo esc_attr( $field ); ?>[active]" value="1" <?php checked( $row['active'] ); ?> aria-label="<?php echo esc_attr( $use_label ); ?>"></td>
@@ -456,7 +460,7 @@ final class Settings_Screen {
 								<br><small><?php esc_html_e( 'No está en Dropi', 'dropi-chile-woocommerce' ); ?></small>
 							<?php endif; ?>
 						</td>
-						<td><input type="text" class="regular-text" name="<?php echo esc_attr( $field ); ?>[name]" value="<?php echo esc_attr( $row['name'] ); ?>" aria-label="<?php echo esc_attr( $name_label ); ?>"></td>
+						<td><input type="text" class="dropi-chile-carriers__name" name="<?php echo esc_attr( $field ); ?>[name]" value="<?php echo esc_attr( $row['name'] ); ?>" aria-label="<?php echo esc_attr( $name_label ); ?>"></td>
 						<?php
 						foreach ( Carriers::PAYMENTS as $payment ) :
 							/* translators: 1: way to pay, 2: carrier. */
@@ -466,12 +470,13 @@ final class Settings_Screen {
 						<?php endforeach; ?>
 						<td><?php Admin::money_input( $field . '[cod_max]', 'dropi-chile-carrier-cod-' . $id, (int) $row['cod_max'], array( 'aria-label' => $cod_label ) ); ?></td>
 						<td><input type="number" class="small-text" min="0" step="0.5" name="<?php echo esc_attr( $field ); ?>[max_kg]" value="<?php echo esc_attr( (string) $row['max_kg'] ); ?>" aria-label="<?php echo esc_attr( $kg_label ); ?>"></td>
+						<td><?php Admin::money_input( $field . '[per_kg]', 'dropi-chile-carrier-kg-' . $id, (int) ( $row['per_kg'] ?? 0 ), array( 'aria-label' => $per_kg_label ), true ); ?></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
 		</table>
 		<p class="description">
-			<?php esc_html_e( 'Efectivo, tarjeta y transferencia: cómo se le puede pagar al courier al recibir. Para agregar uno, completa la última fila; para quitarla, borra su nombre. Los valores iniciales son de la hoja de couriers de Dropi Chile (2025).', 'dropi-chile-woocommerce' ); ?>
+			<?php esc_html_e( 'Efectivo, tarjeta y transferencia: cómo se le puede pagar al courier al recibir. Para agregar uno, completa la última fila; para quitarla, borra su nombre. Los valores iniciales son de la hoja de couriers de Dropi Chile (2025). «Por kg extra»: lo que suma el courier por cada kilo sobre el peso de convenio. La API de Dropi no lo cotiza: estímalo simulando en el panel de Dropi un pedido pesado (sin crearlo) y restando el precio normal; vacío usa el recargo por kilo de la zona.', 'dropi-chile-woocommerce' ); ?>
 		</p>
 		<?php
 		$unknown = Carriers::unknown();

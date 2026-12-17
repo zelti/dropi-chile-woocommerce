@@ -13,7 +13,8 @@ defined( 'ABSPATH' ) || exit;
  * The carriers the store uses, in the option `dropi_chile_carriers` (Dropi Chile > Ajustes >
  * Transportadoras), by their id in Dropi (`distribution_companies`, the `distributionCompany`
  * of an order): name, whether it is used, how the customer can pay it on delivery, the most
- * it collects per package and the weight its agreed rate covers.
+ * it collects per package, the weight its agreed rate covers and what it charges per kg above
+ * it (the store's estimate: Dropi's API does not quote overweight, see PLAN.md).
  *
  * Defaults from Dropi Chile's carriers sheet («Información transportadoras Chile», 2025).
  * Once a week (and with «Sincronizar con Dropi») the list is compared with Dropi's
@@ -37,7 +38,7 @@ final class Carriers {
 	/**
 	 * Carriers of Dropi Chile (2026-12-16).
 	 *
-	 * @return array<int, array{name: string, active: bool, cash: bool, card: bool, transfer: bool, cod_max: int, max_kg: float}>
+	 * @return array<int, array{name: string, active: bool, cash: bool, card: bool, transfer: bool, cod_max: int, max_kg: float, per_kg: int}>
 	 */
 	public static function defaults(): array {
 		$carrier = static fn( string $name, bool $card, int $cod_max, float $max_kg ): array => array(
@@ -48,6 +49,7 @@ final class Carriers {
 			'transfer' => ! $card,
 			'cod_max'  => $cod_max,
 			'max_kg'   => $max_kg,
+			'per_kg'   => 0,
 		);
 		return array(
 			1 => $carrier( 'Blue Express', true, 150000, 3 ),
@@ -60,7 +62,7 @@ final class Carriers {
 	/**
 	 * All carriers, by Dropi id.
 	 *
-	 * @return array<int, array{name: string, active: bool, cash: bool, card: bool, transfer: bool, cod_max: int, max_kg: float}>
+	 * @return array<int, array{name: string, active: bool, cash: bool, card: bool, transfer: bool, cod_max: int, max_kg: float, per_kg: int}>
 	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, null );
@@ -71,7 +73,7 @@ final class Carriers {
 	 * One carrier, or null when it is not in the list.
 	 *
 	 * @param int $id Dropi id.
-	 * @return array{name: string, active: bool, cash: bool, card: bool, transfer: bool, cod_max: int, max_kg: float}|null
+	 * @return array{name: string, active: bool, cash: bool, card: bool, transfer: bool, cod_max: int, max_kg: float, per_kg: int}|null
 	 */
 	public static function get( int $id ): ?array {
 		return self::all()[ $id ] ?? null;
@@ -167,10 +169,10 @@ final class Carriers {
 	}
 
 	/**
-	 * Cleans rows: [{id, name, active, cash, card, transfer, cod_max, max_kg}] or id => row.
+	 * Cleans rows: [{id, name, active, cash, card, transfer, cod_max, max_kg, per_kg}] or id => row.
 	 *
 	 * @param array<int|string, mixed> $rows Rows.
-	 * @return array<int, array{name: string, active: bool, cash: bool, card: bool, transfer: bool, cod_max: int, max_kg: float}>
+	 * @return array<int, array{name: string, active: bool, cash: bool, card: bool, transfer: bool, cod_max: int, max_kg: float, per_kg: int}>
 	 */
 	private static function clean( array $rows ): array {
 		$list = array();
@@ -191,6 +193,7 @@ final class Carriers {
 				'transfer' => ! empty( $row['transfer'] ),
 				'cod_max'  => Settings::amount( $row['cod_max'] ?? 0 ),
 				'max_kg'   => max( 0.0, (float) str_replace( ',', '.', (string) ( $row['max_kg'] ?? 0 ) ) ),
+				'per_kg'   => Settings::amount( $row['per_kg'] ?? 0 ),
 			);
 		}
 		ksort( $list );
@@ -236,6 +239,7 @@ final class Carriers {
 					'transfer' => false,
 					'cod_max'  => (int) ( $company['max_cod_amount'] ?? 0 ),
 					'max_kg'   => 3.0,
+					'per_kg'   => 0,
 				);
 				$changes['added'][] = $list[ $id ]['name'];
 			}

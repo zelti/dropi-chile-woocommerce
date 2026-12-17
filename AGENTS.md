@@ -56,13 +56,13 @@ Falta:
 - Primer pedido real con saldo en la wallet, para confirmar que Dropi acepta todos los campos y conocer los nombres reales de estado de cada courier (seguimiento).
 - Descuento de envío al pagar en línea: el checkout por bloques no recalcula el envío al cambiar el medio de pago.
 - Usar la cotización real en el cálculo del margen (hoy usa «Despacho estimado por proveedor»), y descontar la comisión que Dropi resta aparte (~$1.764 en la prueba del 2026-12-16).
-- Tarifa real de refacturación por kilo (pregunta 12).
+- Valores de «Por kg extra» de cada courier: los calibra el dueño simulando pedidos pesados en el panel de Dropi; las notas de cada pedido real («costó $X y se cotizó en $Y») ayudan a ajustarlos.
 - Qué hacer al cancelar un pedido que en Dropi ya no está «PENDIENTE CONFIRMACION» (hoy solo deja una nota): lo decide el dueño.
 - Pruebas unitarias (ver «Pruebas» en PLAN.md).
 
 ## Preguntas abiertas a Dropi
 
-Lista completa y respuestas en PLAN.md, sección «Preguntas abiertas para Dropi». Sin responder: documentación OpenAPI, endpoint de saldo, webhooks, peso por la API, refacturación por kilo, códigos de región y cobertura de Olivar.
+Lista completa y respuestas en PLAN.md, sección «Preguntas abiertas para Dropi». Sin responder: documentación OpenAPI, endpoint de saldo, webhooks, peso por la API, códigos de región y cobertura de Olivar. Respondidas (2026-12-17): el cobro es al crear el pedido, cancelar devuelve el saldo si no hay guía, y el sobrepeso lo paga la tienda y no tiene tarifa publicada.
 
 ## Cómo se conecta con Casa Copihue (`casa-copihue-core`)
 

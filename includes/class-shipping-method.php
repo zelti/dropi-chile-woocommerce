@@ -189,7 +189,7 @@ class Shipping_Method extends WC_Shipping_Method {
 						'cost'      => $choose ? $option['paid'] : $only['paid'],
 						'taxes'     => false,
 						'package'   => $package,
-						'meta_data' => $meta + self::carrier_meta( array( $only['key'] => (int) $carrier ), $option['name'] ),
+						'meta_data' => $meta + self::carrier_meta( array( $only['key'] => (int) $carrier ), $option['name'], array( $only['key'] => (int) $option['cost'] ) ),
 					)
 				);
 			}
@@ -198,9 +198,11 @@ class Shipping_Method extends WC_Shipping_Method {
 
 		$chosen = array();
 		$names  = array();
+		$quoted = array();
 		foreach ( $price['packages'] as $one ) {
 			if ( $one['carrier'] ) {
 				$chosen[ $one['key'] ] = (int) $one['carrier'];
+				$quoted[ $one['key'] ] = (int) $one['cost'];
 				$names[]               = $one['options'][ $one['carrier'] ]['name'];
 			}
 		}
@@ -211,7 +213,7 @@ class Shipping_Method extends WC_Shipping_Method {
 				'cost'      => $price['total'],
 				'taxes'     => false, // Prices include VAT; WooCommerce would add 19 % on top.
 				'package'   => $package,
-				'meta_data' => $meta + self::carrier_meta( $chosen, implode( ', ', array_unique( $names ) ) ),
+				'meta_data' => $meta + self::carrier_meta( $chosen, implode( ', ', array_unique( $names ) ), $quoted ),
 			)
 		);
 	}
@@ -235,14 +237,16 @@ class Shipping_Method extends WC_Shipping_Method {
 	 *
 	 * @param array<string, int> $chosen Package key => Dropi carrier id.
 	 * @param string             $names  Names.
+	 * @param array<string, int> $quoted Package key => quoted cost for the store.
 	 * @return array<string, string>
 	 */
-	private static function carrier_meta( array $chosen, string $names ): array {
+	private static function carrier_meta( array $chosen, string $names, array $quoted = array() ): array {
 		if ( ! $chosen ) {
 			return array();
 		}
 		return array(
 			Shipping_Quote::META_CARRIERS              => (string) wp_json_encode( $chosen ),
+			Shipping_Quote::META_QUOTED                => (string) wp_json_encode( $quoted ),
 			__( 'Courier', 'dropi-chile-woocommerce' ) => $names,
 		);
 	}

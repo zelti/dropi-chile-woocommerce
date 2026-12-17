@@ -33,8 +33,15 @@ final class Orders {
 	const META_ERROR       = '_dropi_chile_order_error';
 	const META_STATE       = '_dropi_chile_order_state';
 	const META_WEIGHT_NOTE = '_dropi_chile_weight_note';
-	const ACTION           = 'dropi_chile_send';
-	const LOCK_PREFIX      = 'dropi_chile_lock_';
+
+	/**
+	 * Package key of each supplier's order, from the last build().
+	 *
+	 * @var array<int, string>
+	 */
+	private static array $keys = array();
+	const ACTION               = 'dropi_chile_send';
+	const LOCK_PREFIX          = 'dropi_chile_lock_';
 
 	// Order states in the plugin (META_STATE).
 	const STATE_SENT     = 'sent';
@@ -432,7 +439,8 @@ final class Orders {
 				'shop_order_id'               => $order->get_id(),
 			);
 			// The carrier quoted at checkout; without it Dropi uses Blue Express.
-			$key = Shipping_Quote::source( $lines[0]['product'] )['key'];
+			$key                     = Shipping_Quote::source( $lines[0]['product'] )['key'];
+			self::$keys[ $supplier ] = $key;
 			if ( ! empty( $carriers[ $key ] ) ) {
 				$orders[ $supplier ]['distributionCompany'] = array( 'id' => (int) $carriers[ $key ] );
 			}
@@ -457,9 +465,30 @@ final class Orders {
 	 * @return array<string, int> Package key => Dropi carrier id.
 	 */
 	public static function carriers( WC_Order $order ): array {
+		return self::line_map( $order, Shipping_Quote::META_CARRIERS );
+	}
+
+	/**
+	 * What each warehouse's shipment was quoted to cost the store at checkout.
+	 *
+	 * @param WC_Order $order Order.
+	 * @return array<string, int> Package key => CLP.
+	 */
+	public static function quoted( WC_Order $order ): array {
+		return self::line_map( $order, Shipping_Quote::META_QUOTED );
+	}
+
+	/**
+	 * A JSON key => int meta of the shipping lines, merged.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param string   $meta  Meta key.
+	 * @return array<string, int>
+	 */
+	private static function line_map( WC_Order $order, string $meta ): array {
 		$carriers = array();
 		foreach ( $order->get_items( 'shipping' ) as $line ) {
-			$chosen = json_decode( (string) $line->get_meta( Shipping_Quote::META_CARRIERS ), true );
+			$chosen = json_decode( (string) $line->get_meta( $meta ), true );
 			foreach ( is_array( $chosen ) ? $chosen : array() as $key => $id ) {
 				if ( (int) $id > 0 ) {
 					$carriers[ (string) $key ] = (int) $id;
@@ -577,6 +606,9 @@ final class Orders {
 			/* translators: 1: Dropi order id, 2: summary. */
 			$order->add_order_note( sprintf( __( 'Dropi: pedido %1$s creado (%2$s).', 'dropi-chile-woocommerce' ), $dropi_id ? '#' . $dropi_id : __( 'sin id', 'dropi-chile-woocommerce' ), $summary ) );
 			Logger::info( sprintf( 'Pedido %d, proveedor %d: creado en Dropi con id %d.', $order->get_id(), $supplier, $dropi_id ) );
+			if ( $dropi_id ) {
+				self::record_shipping( $order, $supplier, $dropi_id, $result, (int) ( self::quoted( $order )[ self::$keys[ $supplier ] ?? '' ] ?? 0 ) );
+			}
 			$states[] = self::STATE_SENT;
 		}
 
@@ -591,6 +623,70 @@ final class Orders {
 			self::notify( $order, (string) $order->get_meta( self::META_ERROR ) );
 		}
 		return $state;
+	}
+
+	/**
+	 * Writes down what Dropi charged the wallet for the shipment (`shipping_amount`, with the
+	 * overweight when Dropi knows the product's weight) next to what was quoted at checkout,
+	 * and leaves a note when it is more. Dropi's API does not quote overweight (tried on
+	 * 2026-12-17): these notes are how the store learns each courier's charge per kg.
+	 *
+	 * @param WC_Order             $order    Order.
+	 * @param int                  $supplier Supplier id.
+	 * @param int                  $dropi_id Dropi order id.
+	 * @param array<string, mixed> $created  Response of the creation.
+	 * @param int                  $quoted   Quoted cost for the store (0: unknown).
+	 */
+	private static function record_shipping( WC_Order $order, int $supplier, int $dropi_id, array $created, int $quoted ): void {
+		$amount = $created['shipping_amount'] ?? null;
+		if ( null === $amount ) {
+			$read   = Api::request( 'GET', 'orders/myorders/' . $dropi_id );
+			$amount = is_wp_error( $read ) ? null : ( $read['shipping_amount'] ?? null );
+		}
+		if ( ! is_numeric( $amount ) ) {
+			return;
+		}
+		$charged = (int) round( (float) $amount );
+		$sent    = (array) $order->get_meta( self::META_SENT );
+		if ( isset( $sent[ $supplier ] ) ) {
+			$sent[ $supplier ]['shipping'] = $charged;
+			$sent[ $supplier ]['quoted']   = $quoted;
+			$order->update_meta_data( self::META_SENT, $sent );
+			$order->save_meta_data();
+		}
+		if ( $quoted > 0 && $charged > $quoted ) {
+			$order->add_order_note(
+				sprintf(
+					/* translators: 1: Dropi order id, 2: amount charged, 3: amount quoted, 4: difference, 5: package weight in kg. */
+					__( 'Dropi: el envío del pedido #%1$d costó $%2$s y se cotizó en $%3$s ($%4$s más; paquete de %5$s kg). Si es por sobrepeso, ajusta «Por kg extra» del courier en Ajustes > Envíos.', 'dropi-chile-woocommerce' ),
+					$dropi_id,
+					number_format_i18n( $charged ),
+					number_format_i18n( $quoted ),
+					number_format_i18n( $charged - $quoted ),
+					wc_format_localized_decimal( (string) self::package_kg( $order, self::$keys[ $supplier ] ?? '' ) )
+				)
+			);
+		} else {
+			/* translators: 1: Dropi order id, 2: amount charged. */
+			$order->add_order_note( sprintf( __( 'Dropi: el envío del pedido #%1$d costó $%2$s.', 'dropi-chile-woocommerce' ), $dropi_id, number_format_i18n( $charged ) ) );
+		}
+	}
+
+	/**
+	 * Weight of one warehouse's package in an order, as the store entered it.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param string   $key   Package key.
+	 */
+	private static function package_kg( WC_Order $order, string $key ): float {
+		$kg = 0.0;
+		foreach ( $order->get_items() as $item ) {
+			$product = $item instanceof \WC_Order_Item_Product ? $item->get_product() : null;
+			if ( $product && Shipping_Quote::source( $product )['key'] === $key ) {
+				$kg += (float) wc_get_weight( (float) $product->get_weight(), 'kg' ) * $item->get_quantity();
+			}
+		}
+		return round( $kg, 2 );
 	}
 
 	/**

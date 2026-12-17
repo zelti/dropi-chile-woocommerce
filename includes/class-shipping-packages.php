@@ -26,7 +26,7 @@ final class Shipping_Packages {
 	/**
 	 * Bumped when the rates change shape, so carts in progress are priced again.
 	 */
-	const RATES = 2;
+	const RATES = 3;
 
 	/**
 	 * Hooks.
