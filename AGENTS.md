@@ -59,6 +59,7 @@ Falta:
 - Valores de «Por kg extra» de cada courier: los calibra el dueño simulando pedidos pesados en el panel de Dropi; las notas de cada pedido real («costó $X y se cotizó en $Y») ayudan a ajustarlos.
 - Qué hacer al cancelar un pedido que en Dropi ya no está «PENDIENTE CONFIRMACION» (hoy solo deja una nota): lo decide el dueño.
 - Pruebas unitarias (ver «Pruebas» en PLAN.md).
+- Idea sin decidir: peso volumétrico (ver PLAN.md, fase 6). No hacerlo sin que el dueño lo pida.
 
 ## Preguntas abiertas a Dropi
 

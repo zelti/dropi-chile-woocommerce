@@ -299,6 +299,8 @@ El dueño encontró en Scribd dos documentos de Dropi Colombia («Integrations: 
 - Columna «Por kg extra» en la lista de couriers (Ajustes > Envíos): por cada kilo (redondeado hacia arriba) sobre el peso de convenio del courier se suma ese monto a su cotización. Vacío: se usa el «Recargo por kilo extra» de la zona. El peso del paquete es el que la tienda pone en cada producto (la API no lo da). Los valores se calibran simulando en el panel de Dropi un pedido pesado (por ejemplo 5 y 10 kg) sin crearlo: (precio simulado − precio normal) ÷ kilos extra.
 - Al crear un pedido en Dropi se guarda lo que cobró por el envío (`shipping_amount`, de la respuesta o leyendo el pedido) junto a lo cotizado en el checkout (meta oculta `_dropi_chile_quoted` de la línea de envío), en `_dropi_chile_orders` (`shipping`, `quoted`). Nota en el pedido con el monto; si costó más que lo cotizado, con la diferencia y el peso del paquete, para ajustar «Por kg extra».
 
+**Idea sin decidir: peso volumétrico.** Los couriers suelen cobrar por el mayor entre el peso real y el volumétrico; Blue Express publica alto × largo × ancho (cm) ÷ 4.000 (blue.cl, preguntas frecuentes). El plugin hoy solo usa el peso. Se podría calcular el volumétrico con las medidas del producto en WooCommerce y usar el mayor para «Por kg extra». El dueño no sabe si lo usará (2026-12-18): no hacerlo sin que lo pida; si las notas de pedidos reales muestran cobros de más en productos livianos y grandes, proponerlo.
+
 ## Preguntas abiertas para Dropi
 
 1. ¿Hay documentación de la API en Swagger/OpenAPI o una colección de Postman?
